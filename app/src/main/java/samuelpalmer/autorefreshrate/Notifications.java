@@ -11,7 +11,7 @@ import androidx.core.content.ContextCompat;
 /**
  * Global configuration and metadata for all notifications raised by this app
  */
-public abstract class Notifications {
+public class Notifications {
 
     /** Notification id of the permanent foreground service notification */
     public static final int ID_SERVICE = 1;
@@ -28,7 +28,10 @@ public abstract class Notifications {
         channel.setSound(null, new AudioAttributes.Builder().build()); // Just to make sure this never triggers a sound, even if the user configures it to do so, since the notification is just for a background service
 
         NotificationManager notificationManager = ContextCompat.getSystemService(context, NotificationManager.class);
+        assert notificationManager != null;
         notificationManager.createNotificationChannel(channel);
     }
+
+    private Notifications() {}
 
 }

@@ -16,6 +16,7 @@ import androidx.core.app.ServiceCompat;
 public class AutoRefreshRateService extends Service {
 
     private static final String TAG = AutoRefreshRateService.class.getSimpleName();
+    private FrameRateMonitor frameRateMonitor;
 
     @Override
     public void onCreate() {
@@ -30,12 +31,17 @@ public class AutoRefreshRateService extends Service {
                 .build();
 
         startForeground(Notifications.ID_SERVICE, serviceNotification);
+
+        frameRateMonitor = new FrameRateMonitor(this, frameRateFps -> Log.i(TAG, "Frame rate received: " + frameRateFps + " FPS"));
+        frameRateMonitor.start();
     }
 
     @Override
     public void onDestroy() {
         super.onDestroy();
         Log.i(TAG, "Destroyed");
+
+        frameRateMonitor.stop();
 
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
     }
