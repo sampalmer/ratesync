@@ -1,57 +1,60 @@
-package samuelpalmer.autorefreshrate;
+package samuelpalmer.autorefreshrate.logcat;
 
+import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Base64;
 import android.util.Log;
 
 import androidx.annotation.MainThread;
+import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 import androidx.core.os.HandlerCompat;
 
+import com.tananaev.adblib.AdbBase64;
 import com.tananaev.adblib.AdbConnection;
 import com.tananaev.adblib.AdbCrypto;
 import com.tananaev.adblib.AdbStream;
 
+import java.io.File;
 import java.io.IOException;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.security.NoSuchAlgorithmException;
+import java.security.spec.InvalidKeySpecException;
+import java.text.SimpleDateFormat;
+import java.util.Locale;
 
 /**
- * Runs logcat and reports its output in real-time as it arrives.
+ * Runs logcat over a local connection to ADB. Suitable for the NVIDIA Shield TV devices.
  */
-public class LogcatReader {
+class AdbLogcatReader extends LogcatReader {
 
-    private static final String TAG = LogcatReader.class.getSimpleName();
+    private static final String TAG = AdbLogcatReader.class.getSimpleName();
 
-    public interface Listener {
-        /**
-         * Called on the main thread after a complete log line arrives.
-         * Will never be called after a call to {@link #stop()}.
-         */
-        @MainThread
-        void onLogLine(String logLine);
-    }
+    @Nullable
+    private static AdbCrypto adbCrypto;
 
-    private final Listener listener;
     private final Handler handler;
     private final Thread thread;
 
     private volatile boolean isRunning;
 
-    /**
-     * Begins listening to logs
-     * @param logcatArgs Command-line arguments to pass to logcat
-     */
     @MainThread
-    public LogcatReader(AdbCrypto crypto, String logcatArgs, Listener listener) {
-        this.listener = listener;
+    public AdbLogcatReader(Context context, Args args, LogcatReader.Listener listener) {
+        super(listener);
+
+        AdbCrypto crypto = getAdbCrypto(context);
         isRunning = true;
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
-        thread = new Thread(() -> monitorLogStream(logcatArgs, crypto), getClass().getSimpleName());
+
+        String formattedArgs = formatArgs(args);
+        thread = new Thread(() -> monitorLogStream(formattedArgs, crypto), getClass().getSimpleName());
 
         thread.start();
     }
 
+    @Override
     @MainThread
     public void stop() {
         // Marking as stopped straight away so that the thread will see that it's ok to finish up
@@ -69,6 +72,61 @@ public class LogcatReader {
         }
     }
 
+    private static AdbCrypto getAdbCrypto(Context context) {
+        if (adbCrypto != null)
+            return adbCrypto;
+
+        File privateKey = new File(context.getFilesDir(), "id_rsa");
+        File publicKey = new File(context.getFilesDir(), "id_rsa.pub");
+
+        try {
+            if (privateKey.exists() && publicKey.exists()) {
+                // The keys were previously generated, so we'll re-use them so the user doesn't have to re-authorise our app with ADB
+                adbCrypto = AdbCrypto.loadAdbKeyPair(androidBase64, privateKey, publicKey);
+            } else {
+                // This must be our first time, so we'll generate the keys. The user will have to authorise our app.
+                adbCrypto = AdbCrypto.generateAdbKeyPair(androidBase64);
+                adbCrypto.saveAdbKeyPair(privateKey, publicKey);
+            }
+        } catch (IOException | NoSuchAlgorithmException | InvalidKeySpecException e) {
+            throw new RuntimeException(e);
+        }
+
+        return adbCrypto;
+    }
+
+    private static final AdbBase64 androidBase64 = data -> Base64.encodeToString(data, Base64.NO_WRAP);
+
+    private static String formatArgs(Args args) {
+        StringBuilder result = new StringBuilder();
+
+        if (args.buffer != null) {
+            result.append(" -b ");
+            result.append(args.buffer);
+        }
+
+        if (args.format != null) {
+            result.append(" -v ");
+            result.append(args.format);
+        }
+
+        if (args.filter != null) {
+            result.append(" -e '");
+            result.append(args.filter.pattern());
+            result.append("'");
+        }
+
+        if (args.since != null) {
+            String formattedStartTime = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(args.since);
+
+            result.append(" -T '");
+            result.append(formattedStartTime);
+            result.append("'");
+        }
+
+        return result.toString();
+    }
+
     /**
      * Runs the bulk of the work in a worker thread so we don't hold up the UI
      */
@@ -82,7 +140,7 @@ public class LogcatReader {
                 connection.connect();
 
                 // Send ADB command
-                try (AdbStream stream = connection.open("shell:logcat " + logcatArgs)) {
+                try (AdbStream stream = connection.open("shell:logcat" + logcatArgs)) {
                     // Start processing response data
                     StringBuilder buffer = new StringBuilder();
 

@@ -20,7 +20,7 @@ public class MainActivity extends Activity {
         Button setFrameRateButton = findViewById(R.id.set_frame_rate_button);
         setFrameRateButton.setOnClickListener(v -> {
             FrameRate selectedFrameRate = (FrameRate) frameRateSpinner.getSelectedItem();
-            NvidiaShieldLogSimulator.setStartVideoFrameRate(selectedFrameRate);
+            NvidiaShieldLogSimulator.setStartVideoFrameRate(MainActivity.this, selectedFrameRate);
         });
     }
 
