@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Shield Simulator</string>
+    <string name="frame_rate">Frame Rate (FPS)</string>
+    <string name="set_frame_rate">Set Frame Rate</string>
+</resources>

@@ -1,2 +1,3 @@
+include ':shieldsimulator'
 include ':app'
 rootProject.name = "Auto Refresh Rate"
