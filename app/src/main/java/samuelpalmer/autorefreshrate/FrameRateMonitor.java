@@ -16,6 +16,9 @@ import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * Monitors NVIDIA Shield device logs to detect the frame rate of currently-playing videos.
+ */
 public class FrameRateMonitor {
 
     private final Listener listener;
@@ -24,11 +27,12 @@ public class FrameRateMonitor {
         void onFrameRateReceived(int frameRateFps);
     }
 
-    private static final Pattern startOfVideoFrameRate = Pattern.compile("\\bFrameRate\\b = (\\d+)\\b");
+    /** Pattern of the log line that is output when a video first starts playing */
+    private static final Pattern startOfVideoFrameRatePattern = Pattern.compile("\\bFrameRate\\b = (\\d+)\\b");
 
     private final AdbCrypto adbCrypto;
 
-    private LogReader logReader;
+    private LogcatReader logcatReader;
 
     public FrameRateMonitor(Context context, Listener listener) {
         this.listener = listener;
@@ -51,25 +55,33 @@ public class FrameRateMonitor {
     }
 
     public void start() {
+        if (logcatReader != null)
+            throw new IllegalStateException("Already started");
+
         // Checking the clock straight away so we don't miss any log entries in between the start of this method and the ADB call
         Date startTime = new Date();
 
-        String formattedStartTime = new SimpleDateFormat("yyyy-MM-dd HH-mm-ss.SSS", Locale.US).format(startTime);
-        String command = String.format("shell:logcat -b main -v raw -e '%s' -T '%s'", startOfVideoFrameRate.pattern(), formattedStartTime);
+        String formattedStartTime = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US).format(startTime);
+        String logcatArgs = String.format("-b main -v raw -e '%s' -T '%s'", startOfVideoFrameRatePattern.pattern(), formattedStartTime);
 
-        logReader = new LogReader(command, adbCrypto, this::onLogLine);
+        logcatReader = new LogcatReader(adbCrypto, logcatArgs, this::onLogLine);
     }
 
     public void stop() {
-        logReader.stop();
-        logReader = null;
+        if (logcatReader == null)
+            throw new IllegalStateException("Already stopped");
+
+        logcatReader.stop();
+        logcatReader = null;
     }
 
     private void onLogLine(String line) {
-        Matcher matcher = FrameRateMonitor.startOfVideoFrameRate.matcher(line);
+        Matcher matcher = FrameRateMonitor.startOfVideoFrameRatePattern.matcher(line);
+        if (!matcher.find())
+            throw new RuntimeException("Didn't find framerate in log line " + line + " using pattern " + FrameRateMonitor.startOfVideoFrameRatePattern);
+
         String group = matcher.group(1);
-        if (group == null)
-            throw new RuntimeException("Didn't find framerate in log line " + line + " using pattern " + FrameRateMonitor.startOfVideoFrameRate);
+        assert group != null;
 
         int frameRateFps = Integer.parseInt(group);
         listener.onFrameRateReceived(frameRateFps);

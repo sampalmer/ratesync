@@ -16,9 +16,12 @@ import java.io.IOException;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
-public class LogReader {
+/**
+ * Runs logcat and reports its output in real-time as it arrives.
+ */
+public class LogcatReader {
 
-    private static final String TAG = LogReader.class.getSimpleName();
+    private static final String TAG = LogcatReader.class.getSimpleName();
 
     public interface Listener {
         /**
@@ -36,20 +39,22 @@ public class LogReader {
     private volatile boolean isRunning;
 
     /**
-     * Begins listening to logs from the ADB stream
+     * Begins listening to logs
+     * @param logcatArgs Command-line arguments to pass to logcat
      */
     @MainThread
-    public LogReader(String adbCommand, AdbCrypto crypto, Listener listener) {
+    public LogcatReader(AdbCrypto crypto, String logcatArgs, Listener listener) {
         this.listener = listener;
         isRunning = true;
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
-        thread = new Thread(() -> monitorLogStream(adbCommand, crypto), getClass().getSimpleName());
+        thread = new Thread(() -> monitorLogStream(logcatArgs, crypto), getClass().getSimpleName());
 
         thread.start();
     }
 
     @MainThread
     public void stop() {
+        // Marking as stopped straight away so that the thread will see that it's ok to finish up
         isRunning = false;
 
         // Interrupting the thread to break it out of its loop without waiting for the next log data payload
@@ -64,8 +69,11 @@ public class LogReader {
         }
     }
 
+    /**
+     * Runs the bulk of the work in a worker thread so we don't hold up the UI
+     */
     @WorkerThread
-    private void monitorLogStream(String adbCommand, AdbCrypto crypto) {
+    private void monitorLogStream(String logcatArgs, AdbCrypto crypto) {
         // Doing all ADB code in worker thread because the OS doesn't allow network comms in main thread
 
         // Connect to ADB server
@@ -74,7 +82,7 @@ public class LogReader {
                 connection.connect();
 
                 // Send ADB command
-                try (AdbStream stream = connection.open(adbCommand)) {
+                try (AdbStream stream = connection.open("shell:logcat " + logcatArgs)) {
                     // Start processing response data
                     StringBuilder buffer = new StringBuilder();
 
