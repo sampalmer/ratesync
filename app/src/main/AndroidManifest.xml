@@ -10,6 +10,10 @@
         android:name="android.software.leanback"
         android:required="true" />
 
+    <!-- To connect to local ADB server -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- To promote service to foreground so it doesn't get killed by OS -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
     <application

@@ -4,13 +4,10 @@ import android.content.Context;
 import android.util.Base64;
 
 import com.tananaev.adblib.AdbBase64;
-import com.tananaev.adblib.AdbConnection;
 import com.tananaev.adblib.AdbCrypto;
-import com.tananaev.adblib.AdbStream;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.Socket;
 import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
 import java.text.SimpleDateFormat;
@@ -31,8 +28,6 @@ public class FrameRateMonitor {
 
     private final AdbCrypto adbCrypto;
 
-    private AdbConnection connection;
-    private AdbStream stream;
     private LogReader logReader;
 
     public FrameRateMonitor(Context context, Listener listener) {
@@ -59,35 +54,15 @@ public class FrameRateMonitor {
         // Checking the clock straight away so we don't miss any log entries in between the start of this method and the ADB call
         Date startTime = new Date();
 
-        try {
-            Socket socket = new Socket("localhost", 5555);
+        String formattedStartTime = new SimpleDateFormat("yyyy-MM-dd HH-mm-ss.SSS", Locale.US).format(startTime);
+        String command = String.format("shell:logcat -b main -v raw -e '%s' -T '%s'", startOfVideoFrameRate.pattern(), formattedStartTime);
 
-            connection = AdbConnection.create(socket, adbCrypto);
-            connection.connect();
-
-            String formattedStartTime = new SimpleDateFormat("yyyy-MM-dd HH-mm-ss.SSS", Locale.US).format(startTime);
-            String command = String.format("shell:logcat -b main -v raw -e '%s' -T '%s'", startOfVideoFrameRate.pattern(), formattedStartTime);
-            stream = connection.open(command);
-        } catch (IOException | InterruptedException e) {
-            throw new RuntimeException(e);
-        }
-
-        logReader = new LogReader(stream, this::onLogLine);
+        logReader = new LogReader(command, adbCrypto, this::onLogLine);
     }
 
     public void stop() {
         logReader.stop();
         logReader = null;
-
-        try {
-            stream.close();
-            stream = null;
-
-            connection.close();
-            connection = null;
-        } catch (IOException e) {
-            throw new RuntimeException(e);
-        }
     }
 
     private void onLogLine(String line) {
