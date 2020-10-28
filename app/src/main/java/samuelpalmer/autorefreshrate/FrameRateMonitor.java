@@ -1,36 +1,42 @@
 package samuelpalmer.autorefreshrate;
 
 import android.content.Context;
+import android.util.Log;
+
+import androidx.annotation.Nullable;
 
 import java.util.Date;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import samuelpalmer.autorefreshrate.logcat.LogcatReader;
+import samuelpalmer.autorefreshrate.utilities.ObjectExtensions;
+import samuelpalmer.autorefreshrate.utilities.eventhandling.EventRegistrarAdaptor;
 
 /**
  * Monitors NVIDIA Shield device logs to detect the frame rate of currently-playing videos.
  */
-public class FrameRateMonitor {
+public class FrameRateMonitor extends EventRegistrarAdaptor {
+
+    private static final String TAG = FrameRateMonitor.class.getSimpleName();
 
     private final Context context;
-    private final Listener listener;
-
-    public interface Listener {
-        void onFrameRateReceived(int frameRateFps);
-    }
 
     /** Pattern of the log line that is output when a video first starts playing */
     private static final Pattern startOfVideoFrameRatePattern = Pattern.compile("\\bFrameRate\\b = (\\d+)\\b");
 
+    @Nullable
     private LogcatReader logcatReader;
 
-    public FrameRateMonitor(Context context, Listener listener) {
+    @Nullable
+    private Float frameRate;
+
+    public FrameRateMonitor(Context context) {
         this.context = context;
-        this.listener = listener;
     }
 
-    public void start() {
+    @Override
+    protected void subscribeToAdaptee() {
         if (logcatReader != null)
             throw new IllegalStateException("Already started");
 
@@ -46,7 +52,8 @@ public class FrameRateMonitor {
         logcatReader = LogcatReader.start(context, logcatArgs, this::onLogLine);
     }
 
-    public void stop() {
+    @Override
+    protected void unsubscribeFromAdaptee() {
         if (logcatReader == null)
             throw new IllegalStateException("Already stopped");
 
@@ -62,8 +69,22 @@ public class FrameRateMonitor {
         String group = matcher.group(1);
         assert group != null;
 
-        int frameRateFps = Integer.parseInt(group);
-        listener.onFrameRateReceived(frameRateFps);
+        int nvidiaLogStartupFrameRate = Integer.parseInt(group);
+        float newFrameRate = FrameRate.fromNvidiaLogStartUp(nvidiaLogStartupFrameRate);
+        Log.i(TAG, "Frame rate received: " + nvidiaLogStartupFrameRate + " FPS. Mapped to: " + newFrameRate + " FPS.");
+
+        if (!ObjectExtensions.areEqual(this.frameRate, newFrameRate)) {
+            this.frameRate = newFrameRate;
+            report();
+        }
+    }
+
+    @Nullable
+    public Float getFrameRate() {
+        if (!super.hasSubscriptions())
+            throw new IllegalStateException("Cannot get frame rate because no subscribers are attached");
+
+        return frameRate;
     }
 
 }

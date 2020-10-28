@@ -10,13 +10,17 @@ import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 
+import samuelpalmer.autorefreshrate.utilities.eventhandling.EventHandler;
+
 /**
  * Keeps the app process alive and coordinates background logic
  */
 public class AutoRefreshRateService extends Service {
 
     private static final String TAG = AutoRefreshRateService.class.getSimpleName();
+
     private FrameRateMonitor frameRateMonitor;
+    private RefreshRateUpdater refreshRateUpdater;
 
     @Override
     public void onCreate() {
@@ -32,8 +36,11 @@ public class AutoRefreshRateService extends Service {
 
         startForeground(Notifications.ID_SERVICE, serviceNotification);
 
-        frameRateMonitor = new FrameRateMonitor(this, frameRateFps -> Log.i(TAG, "Frame rate received: " + frameRateFps + " FPS"));
-        frameRateMonitor.start();
+        frameRateMonitor = new FrameRateMonitor(this);
+        refreshRateUpdater = new RefreshRateUpdater(this);
+
+        frameRateMonitor.subscribe(gotFrameRate);
+        refreshRateUpdater.start();
     }
 
     @Override
@@ -41,7 +48,10 @@ public class AutoRefreshRateService extends Service {
         super.onDestroy();
         Log.i(TAG, "Destroyed");
 
-        frameRateMonitor.stop();
+        refreshRateUpdater.stop();
+        frameRateMonitor.unsubscribe(gotFrameRate);
+
+        frameRateMonitor = null;
 
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
     }
@@ -51,6 +61,14 @@ public class AutoRefreshRateService extends Service {
         Log.i(TAG, "Start command received");
         return super.onStartCommand(intent, flags, startId);
     }
+
+    private final EventHandler gotFrameRate = new EventHandler() {
+        @Override
+        public void update() {
+            float frameRate = frameRateMonitor.getFrameRate();
+            refreshRateUpdater.updateRefreshRateForFrameRate(frameRate);
+        }
+    };
 
     @Nullable
     @Override

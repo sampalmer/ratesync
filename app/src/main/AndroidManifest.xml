@@ -16,6 +16,9 @@
     <!-- To promote service to foreground so it doesn't get killed by OS -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
 
+    <!-- To set the display refresh rate -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
     <application
         android:name=".MainApplication"
         android:allowBackup="true"

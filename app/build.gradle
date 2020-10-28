@@ -40,4 +40,7 @@ dependencies {
     implementation 'androidx.leanback:leanback:1.0.0'
     implementation 'com.tananaev:adblib:1.2'
 
+    testImplementation 'junit:junit:4.13.1'
+    testImplementation 'org.hamcrest:hamcrest:2.2'
+
 }
