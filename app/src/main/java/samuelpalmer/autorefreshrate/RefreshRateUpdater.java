@@ -161,8 +161,8 @@ public class RefreshRateUpdater extends State {
             for (float supportedRefreshRate : supportedRefreshRates)
                 supportedRefreshRatesList.add(supportedRefreshRate);
 
-            //noinspection deprecation
             Float bestRefreshRate = Collections.min(supportedRefreshRatesList, new FrameRateToRefreshRateComparator(frameRateFps));
+            //noinspection deprecation
             layout.preferredRefreshRate = bestRefreshRate;
             return bestRefreshRate;
         }

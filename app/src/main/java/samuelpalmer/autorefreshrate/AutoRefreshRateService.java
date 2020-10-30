@@ -21,6 +21,7 @@ public class AutoRefreshRateService extends Service {
 
     private FrameRateMonitor frameRateMonitor;
     private RefreshRateUpdater refreshRateUpdater;
+    private PlaybackMonitor playbackMonitor;
 
     @Override
     public void onCreate() {
@@ -38,9 +39,11 @@ public class AutoRefreshRateService extends Service {
 
         frameRateMonitor = new FrameRateMonitor(this);
         refreshRateUpdater = new RefreshRateUpdater(this);
+        playbackMonitor = new PlaybackMonitor(this);
 
         frameRateMonitor.subscribe(gotFrameRate);
         refreshRateUpdater.ensureStarted();
+        playbackMonitor.ensureStarted();
     }
 
     @Override
@@ -48,9 +51,11 @@ public class AutoRefreshRateService extends Service {
         super.onDestroy();
         Log.i(TAG, "Destroyed");
 
+        playbackMonitor.ensureStopped();
         refreshRateUpdater.ensureStopped();
         frameRateMonitor.unsubscribe(gotFrameRate);
 
+        playbackMonitor = null;
         refreshRateUpdater = null;
         frameRateMonitor = null;
 
@@ -66,7 +71,6 @@ public class AutoRefreshRateService extends Service {
     private final EventHandler gotFrameRate = new EventHandler() {
         @Override
         public void update() {
-            //noinspection ConstantConditions
             float frameRate = frameRateMonitor.getFrameRate();
             refreshRateUpdater.updateRefreshRateForFrameRate(frameRate);
         }
