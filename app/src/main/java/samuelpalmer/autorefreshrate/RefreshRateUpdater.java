@@ -114,23 +114,24 @@ public class RefreshRateUpdater extends State {
              */
             if (newFrameRateFps == null) {
                 windows.removeView(view);
+                Log.i(TAG, "Restored default refresh rate");
             } else {
-                applyFrameRateToLayout(newFrameRateFps);
+                float actualRefreshRate = applyFrameRateToLayout(newFrameRateFps);
 
                 if (currentFrameRateFps == null) {
                     windows.addView(view, layout);
                 } else {
                     windows.updateViewLayout(view, layout);
                 }
+
+                Log.i(TAG, "Set screen refresh rate to " +  actualRefreshRate + " Hz");
             }
 
             currentFrameRateFps = newFrameRateFps;
-
-            Log.i(TAG, "Set screen refresh rate to " +  newFrameRateFps + " Hz");
         }
     }
 
-    private void applyFrameRateToLayout(float frameRateFps) {
+    private float applyFrameRateToLayout(float frameRateFps) {
         // Checking the current display mode and available modes every time since both of these things could potentially have changed
         Display display = windows.getDefaultDisplay();
 
@@ -149,6 +150,7 @@ public class RefreshRateUpdater extends State {
             Display.Mode bestMode = Collections.min(supportedModesInCurrentResolution, new FrameRateToModeComparator(frameRateFps));
 
             layout.preferredDisplayModeId = bestMode.getModeId();
+            return bestMode.getRefreshRate();
         } else {
             float currentDisplayRefreshRate = display.getRefreshRate();
 
@@ -160,7 +162,9 @@ public class RefreshRateUpdater extends State {
                 supportedRefreshRatesList.add(supportedRefreshRate);
 
             //noinspection deprecation
-            layout.preferredRefreshRate = Collections.min(supportedRefreshRatesList, new FrameRateToRefreshRateComparator(frameRateFps));
+            Float bestRefreshRate = Collections.min(supportedRefreshRatesList, new FrameRateToRefreshRateComparator(frameRateFps));
+            layout.preferredRefreshRate = bestRefreshRate;
+            return bestRefreshRate;
         }
     }
 }
