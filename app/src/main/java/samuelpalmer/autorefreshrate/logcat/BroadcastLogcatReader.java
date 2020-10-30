@@ -20,6 +20,7 @@ class BroadcastLogcatReader extends LogcatReader {
 
     private boolean isRunning;
 
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     public BroadcastLogcatReader(Context context, Args args, Listener listener) {
         super(listener);
         this.context = context;

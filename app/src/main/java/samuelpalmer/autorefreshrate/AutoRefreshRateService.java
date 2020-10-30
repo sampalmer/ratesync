@@ -40,7 +40,7 @@ public class AutoRefreshRateService extends Service {
         refreshRateUpdater = new RefreshRateUpdater(this);
 
         frameRateMonitor.subscribe(gotFrameRate);
-        refreshRateUpdater.start();
+        refreshRateUpdater.ensureStarted();
     }
 
     @Override
@@ -48,9 +48,10 @@ public class AutoRefreshRateService extends Service {
         super.onDestroy();
         Log.i(TAG, "Destroyed");
 
-        refreshRateUpdater.stop();
+        refreshRateUpdater.ensureStopped();
         frameRateMonitor.unsubscribe(gotFrameRate);
 
+        refreshRateUpdater = null;
         frameRateMonitor = null;
 
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
@@ -65,6 +66,7 @@ public class AutoRefreshRateService extends Service {
     private final EventHandler gotFrameRate = new EventHandler() {
         @Override
         public void update() {
+            //noinspection ConstantConditions
             float frameRate = frameRateMonitor.getFrameRate();
             refreshRateUpdater.updateRefreshRateForFrameRate(frameRate);
         }
@@ -75,5 +77,7 @@ public class AutoRefreshRateService extends Service {
     public IBinder onBind(Intent intent) {
         return null;
     }
+
+
 
 }

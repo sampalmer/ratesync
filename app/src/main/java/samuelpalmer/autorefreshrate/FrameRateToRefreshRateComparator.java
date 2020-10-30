@@ -16,21 +16,45 @@ public class FrameRateToRefreshRateComparator implements Comparator<Float> {
 
     @Override
     public int compare(Float refreshRateHz1, Float refreshRateHz2) {
+        float frameDropsPerSecond1 = frameRateFps - refreshRateHz1;
+        float frameDropsPerSecond2 = frameRateFps - refreshRateHz2;
+        boolean hasFrameDrops1 = frameDropsPerSecond1 > 0;
+        boolean hasFrameDrops2 = frameDropsPerSecond2 > 0;
 
-        if (refreshRateHz1.equals(refreshRateHz2))
-            return 0;
+        if (hasFrameDrops1 != hasFrameDrops2) {
+            // Our first preference is to use a refresh rate that doesn't drop any frames
+            return Boolean.compare(hasFrameDrops1, hasFrameDrops2);
+        }
 
-        if (refreshRateHz1.equals(frameRateFps))
-            return -1;
+        //noinspection ConstantConditions
+        if (hasFrameDrops1 && hasFrameDrops2) {
+            // If we must drop frames, then we'll at least pick the refresh rate that drops the least amount
+            return Float.compare(frameDropsPerSecond1, frameDropsPerSecond2);
+        }
 
-        if (refreshRateHz2.equals(frameRateFps))
-            return 1;
+        float judder1 = calculateJudderProportion(frameRateFps, refreshRateHz1);
+        float judder2 = calculateJudderProportion(frameRateFps, refreshRateHz2);
+        if (judder1 != judder2) {
+            // We prefer the one with the least judder
+            return Float.compare(judder1, judder2);
+        }
 
-        // TODO: Implement this properly!
+        // The refresh rates have no frame drops and equal judder, so we'll pick the smaller one
+        // since that increases the chances of the display supporting advanced features like HDR
+        // and motion interpolation
+        return Float.compare(refreshRateHz1, refreshRateHz2);
+    }
 
-        float deviation1 = refreshRateHz1 % frameRateFps;
-        float deviation2 = refreshRateHz2 % frameRateFps;
-        return Float.compare(deviation1, deviation2);
+    /**
+     * Calculates the proportion of time that frames will be being displayed for too long or too
+     * short a time.
+     */
+    private static float calculateJudderProportion(float frameRateFps, float refreshRateHz) {
+        float refreshCyclesPerFrame = refreshRateHz / frameRateFps;
+        float leftoverRefreshCyclesPerFrame = refreshCyclesPerFrame - (int)refreshCyclesPerFrame;
+        float judderRefreshCyclesPerFrame = leftoverRefreshCyclesPerFrame > 0.5 ? 1 - leftoverRefreshCyclesPerFrame : leftoverRefreshCyclesPerFrame;
+        float judderRefreshCyclesPerSecond = judderRefreshCyclesPerFrame * frameRateFps;
+        return judderRefreshCyclesPerSecond / refreshRateHz;
     }
 
 }

@@ -43,6 +43,7 @@ public class FrameRate {
     public final float actual;
     public final int nvidiaLogStartUp;
 
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     private FrameRate(float actual, int nvidiaLogStartUp) {
         this.actual = actual;
         this.nvidiaLogStartUp = nvidiaLogStartUp;

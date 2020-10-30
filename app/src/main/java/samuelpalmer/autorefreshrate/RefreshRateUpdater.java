@@ -14,6 +14,7 @@ import android.view.WindowManager;
 import androidx.core.content.ContextCompat;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import samuelpalmer.autorefreshrate.utilities.AppOpMonitor;
@@ -116,7 +117,7 @@ public class RefreshRateUpdater extends State {
             } else {
                 applyFrameRateToLayout(newFrameRateFps);
 
-                if (currentFrameRateFps == null && newFrameRateFps != null) {
+                if (currentFrameRateFps == null) {
                     windows.addView(view, layout);
                 } else {
                     windows.updateViewLayout(view, layout);
@@ -137,16 +138,15 @@ public class RefreshRateUpdater extends State {
             Display.Mode currentMode = display.getMode();
             Display.Mode[] supportedModes = display.getSupportedModes();
 
-            List<Display.Mode> prioritisedSupportedModes = new ArrayList<>();
+            List<Display.Mode> supportedModesInCurrentResolution = new ArrayList<>();
 
             // Limiting to modes that preserve the current screen resolution
             for (Display.Mode supportedMode : supportedModes)
                 if (currentMode.getPhysicalWidth() == supportedMode.getPhysicalWidth() && currentMode.getPhysicalHeight() == supportedMode.getPhysicalHeight())
-                    prioritisedSupportedModes.add(supportedMode);
+                    supportedModesInCurrentResolution.add(supportedMode);
 
             // Working out which is the most compatible
-            prioritisedSupportedModes.sort(new FrameRateToModeComparator(frameRateFps));
-            Display.Mode bestMode = prioritisedSupportedModes.get(0);
+            Display.Mode bestMode = Collections.min(supportedModesInCurrentResolution, new FrameRateToModeComparator(frameRateFps));
 
             layout.preferredDisplayModeId = bestMode.getModeId();
         } else {
@@ -155,15 +155,12 @@ public class RefreshRateUpdater extends State {
             //noinspection deprecation
             float[] supportedRefreshRates = display.getSupportedRefreshRates();
 
-            List<Float> prioritisedSupportedRefreshRates = new ArrayList<>();
+            List<Float> supportedRefreshRatesList = new ArrayList<>();
             for (float supportedRefreshRate : supportedRefreshRates)
-                prioritisedSupportedRefreshRates.add(supportedRefreshRate);
-
-            // Prioritising by refresh rate compatibility
-            prioritisedSupportedRefreshRates.sort(new FrameRateToRefreshRateComparator(frameRateFps));
+                supportedRefreshRatesList.add(supportedRefreshRate);
 
             //noinspection deprecation
-            layout.preferredRefreshRate = prioritisedSupportedRefreshRates.get(0);
+            layout.preferredRefreshRate = Collections.min(supportedRefreshRatesList, new FrameRateToRefreshRateComparator(frameRateFps));
         }
     }
 }

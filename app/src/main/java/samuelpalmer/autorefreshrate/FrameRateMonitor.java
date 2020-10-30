@@ -35,6 +35,7 @@ public class FrameRateMonitor extends EventRegistrarAdaptor {
         this.context = context;
     }
 
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     @Override
     protected void subscribeToAdaptee() {
         if (logcatReader != null)
@@ -52,6 +53,7 @@ public class FrameRateMonitor extends EventRegistrarAdaptor {
         logcatReader = LogcatReader.start(context, logcatArgs, this::onLogLine);
     }
 
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     @Override
     protected void unsubscribeFromAdaptee() {
         if (logcatReader == null)

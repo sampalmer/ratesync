@@ -42,6 +42,7 @@ public abstract class LogcatReader {
     public abstract void stop();
 
     /** Command-line argumemnts to pass to logcat */
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     public static class Args {
         public String buffer;
         public String format;
@@ -49,6 +50,7 @@ public abstract class LogcatReader {
         public Date since;
     }
 
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     LogcatReader(Listener listener) {
         this.listener = listener;
     }

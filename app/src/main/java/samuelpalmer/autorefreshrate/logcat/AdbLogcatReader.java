@@ -40,6 +40,7 @@ class AdbLogcatReader extends LogcatReader {
 
     private volatile boolean isRunning;
 
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     @MainThread
     public AdbLogcatReader(Context context, Args args, LogcatReader.Listener listener) {
         super(listener);
