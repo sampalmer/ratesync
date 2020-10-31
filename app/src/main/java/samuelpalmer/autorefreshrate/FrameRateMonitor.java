@@ -10,7 +10,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import samuelpalmer.autorefreshrate.logcat.LogcatReader;
-import samuelpalmer.autorefreshrate.utilities.ObjectExtensions;
 import samuelpalmer.autorefreshrate.utilities.eventhandling.EventRegistrarAdaptor;
 
 /**
@@ -75,10 +74,11 @@ public class FrameRateMonitor extends EventRegistrarAdaptor {
         float newFrameRate = FrameRate.fromNvidiaLogStartUp(nvidiaLogStartupFrameRate);
         Log.i(TAG, "Frame rate received: " + nvidiaLogStartupFrameRate + " FPS. Mapped to: " + newFrameRate + " FPS.");
 
-        if (!ObjectExtensions.areEqual(this.frameRate, newFrameRate)) {
-            this.frameRate = newFrameRate;
-            report();
-        }
+        // Always reporting frame rate updates, even if the new frame rate is the same as the last one.
+        // This is because the user might have switched from one video to another that has the same frame rate,
+        // so we still need to wait for the frame rate update to arrive.
+        this.frameRate = newFrameRate;
+        report();
     }
 
     @Nullable

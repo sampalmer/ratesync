@@ -22,9 +22,10 @@ import androidx.core.os.HandlerCompat;
 import java.util.List;
 
 import samuelpalmer.autorefreshrate.testing.FieldConstants;
-import samuelpalmer.autorefreshrate.utilities.State;
+import samuelpalmer.autorefreshrate.utilities.eventhandling.EventRegistrarAdaptor;
 
-public class PlaybackMonitor extends State {
+@SuppressWarnings("unused")
+public class PlaybackMonitor extends EventRegistrarAdaptor {
 
     private static final String TAG = PlaybackMonitor.class.getSimpleName();
 
@@ -32,113 +33,128 @@ public class PlaybackMonitor extends State {
     private final Handler handler;
     private final ComponentName notificationListener;
 
+    private MediaController currentSession;
+
     public PlaybackMonitor(Context context) {
         mediaSessionManager = ContextCompat.getSystemService(context, MediaSessionManager.class);
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
         notificationListener = new ComponentName(context, NotificationListener.class);
     }
 
-    @SuppressWarnings("unused")
-    @Override
-    protected void start() {
-        mediaSessionManager.addOnActiveSessionsChangedListener(sessionsChangedListener, notificationListener, handler);
+    @Nullable
+    public MediaController getCurrentSession() {
+        return currentSession;
     }
 
-    @SuppressWarnings("unused")
     @Override
-    protected void stop() {
+    protected void subscribeToAdaptee() {
+        mediaSessionManager.addOnActiveSessionsChangedListener(sessionsChangedListener, notificationListener, handler);
+        currentSession = null;
+    }
+
+    @Override
+    protected void unsubscribeFromAdaptee() {
         mediaSessionManager.removeOnActiveSessionsChangedListener(sessionsChangedListener);
     }
-
+    
     private final MediaSessionManager.OnActiveSessionsChangedListener sessionsChangedListener = new MediaSessionManager.OnActiveSessionsChangedListener() {
         @Override
         public void onActiveSessionsChanged(@Nullable List<MediaController> controllers) {
-            if (!isStarted())
+            if (!hasSubscriptions())
                 return;
 
             Log.i(TAG, "Active media sessions changed. Count = " + (controllers == null ? 0 : controllers.size()));
 
-            for (MediaController controller : controllers) {
-                StringBuilder dump = new StringBuilder();
+            if (controllers != null) {
+                for (MediaController controller : controllers) {
+                    StringBuilder dump = new StringBuilder();
 
-                dump.append("{");
+                    dump.append("{");
 
-                @Nullable MediaMetadata metadata = controller.getMetadata();
-                if (metadata != null) {
-                    dump.append("metadata={");
+                    @Nullable MediaMetadata metadata = controller.getMetadata();
+                    if (metadata != null) {
+                        dump.append("metadata={");
 
-                    MediaDescription mediaDescription = metadata.getDescription();
-                    dump.append("description={");
+                        MediaDescription mediaDescription = metadata.getDescription();
+                        dump.append("description={");
 
-                    CharSequence title = mediaDescription.getTitle();
-                    CharSequence subtitle = mediaDescription.getSubtitle();
-                    CharSequence description = mediaDescription.getDescription();
-                    String mediaId = mediaDescription.getMediaId();
-                    Uri mediaUri = mediaDescription.getMediaUri();
+                        CharSequence title = mediaDescription.getTitle();
+                        CharSequence subtitle = mediaDescription.getSubtitle();
+                        CharSequence description = mediaDescription.getDescription();
+                        String mediaId = mediaDescription.getMediaId();
+                        Uri mediaUri = mediaDescription.getMediaUri();
 
-                    dump.append("title=");
-                    dump.append(title);
+                        dump.append("title=");
+                        dump.append(title);
+                        dump.append(", ");
+
+                        dump.append("subtitle=");
+                        dump.append(subtitle);
+                        dump.append(", ");
+
+                        dump.append("description=");
+                        dump.append(description);
+                        dump.append(", ");
+
+                        dump.append("mediaId=");
+                        dump.append(mediaId);
+                        dump.append(", ");
+
+                        dump.append("mediaUri=");
+                        dump.append(mediaUri);
+                        dump.append("}");
+
+                        dump.append("}, ");
+                    }
+
+                    Bundle extras = controller.getExtras();
+                    if (extras != null) {
+                        dump.append("extras=");
+                        dump.append(extras);
+                        dump.append(", ");
+                    }
+
+                    long flags = controller.getFlags();
+                    //noinspection deprecation
+                    boolean handlesMediaButtons = (flags & MediaSession.FLAG_HANDLES_MEDIA_BUTTONS) != 0;
+                    //noinspection deprecation
+                    boolean handlesTransportControls = (flags & MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS) != 0;
+
+                    dump.append("handlesMediaButtons=");
+                    dump.append(handlesMediaButtons);
                     dump.append(", ");
 
-                    dump.append("subtitle=");
-                    dump.append(subtitle);
+                    dump.append("handlesTransportControls=");
+                    dump.append(handlesTransportControls);
                     dump.append(", ");
 
-                    dump.append("description=");
-                    dump.append(description);
+                    String packageName = controller.getPackageName();
+                    dump.append("packageName=");
+                    dump.append(packageName);
                     dump.append(", ");
 
-                    dump.append("mediaId=");
-                    dump.append(mediaId);
+                    PlaybackState playbackState = controller.getPlaybackState();
+                    String formattedPlaybackState = formatPlaybackState(playbackState);
+                    dump.append("playbackState=");
+                    dump.append(formattedPlaybackState);
                     dump.append(", ");
 
-                    dump.append("mediaUri=");
-                    dump.append(mediaUri);
+                    MediaSession.Token sessionToken = controller.getSessionToken();
+                    dump.append("sessionToken=");
+                    dump.append(sessionToken);
                     dump.append("}");
 
-                    dump.append("}, ");
+                    Log.i(TAG, "Media session: " + dump);
+
+                    controller.registerCallback(new CustomMediaSessionCallback(controller), handler);
                 }
 
-                Bundle extras = controller.getExtras();
-                if (extras != null) {
-                    dump.append("extras=");
-                    dump.append(extras);
-                    dump.append(", ");
+                // We only support one active session at this stage
+                MediaController newSession = controllers.isEmpty() ? null : controllers.get(0);
+                if (currentSession != newSession) {
+                    currentSession = newSession;
+                    report();
                 }
-
-                long flags = controller.getFlags();
-                //noinspection deprecation
-                boolean handlesMediaButtons = (flags & MediaSession.FLAG_HANDLES_MEDIA_BUTTONS) != 0;
-                //noinspection deprecation
-                boolean handlesTransportControls = (flags & MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS) != 0;
-
-                dump.append("handlesMediaButtons=");
-                dump.append(handlesMediaButtons);
-                dump.append(", ");
-
-                dump.append("handlesTransportControls=");
-                dump.append(handlesTransportControls);
-                dump.append(", ");
-
-                String packageName = controller.getPackageName();
-                dump.append("packageName=");
-                dump.append(packageName);
-                dump.append(", ");
-
-                PlaybackState playbackState = controller.getPlaybackState();
-                String formattedPlaybackState = formatPlaybackState(playbackState);
-                dump.append("playbackState=");
-                dump.append(formattedPlaybackState);
-                dump.append(", ");
-
-                MediaSession.Token sessionToken = controller.getSessionToken();
-                dump.append("sessionToken=");
-                dump.append(sessionToken);
-                dump.append("}");
-
-                Log.i(TAG, "Media session: " + dump);
-
-                controller.registerCallback(new CustomMediaSessionCallback(controller), handler);
             }
         }
     };
@@ -248,7 +264,7 @@ public class PlaybackMonitor extends State {
         public void onSessionDestroyed() {
             super.onSessionDestroyed();
             
-            if (!isStarted())
+            if (!hasSubscriptions())
                 return;
             
             Log.i(TAG, "Session destroyed: " + controller.getSessionToken());
@@ -258,7 +274,7 @@ public class PlaybackMonitor extends State {
         public void onSessionEvent(@NonNull String event, @Nullable Bundle extras) {
             super.onSessionEvent(event, extras);
 
-            if (!isStarted())
+            if (!hasSubscriptions())
                 return;
 
             Log.i(TAG, "Session event: token = " + controller.getSessionToken() + ", event = " + event + ", extras = " + extras);
@@ -268,17 +284,17 @@ public class PlaybackMonitor extends State {
         public void onPlaybackStateChanged(@Nullable PlaybackState state) {
             super.onPlaybackStateChanged(state);
 
-            if (!isStarted())
+            if (!hasSubscriptions())
                 return;
 
-            Log.i(TAG, "Session playback state changed: " + formatPlaybackState(state));
+            Log.v(TAG, "Session playback state changed: " + (state == null ? "null" : formatPlaybackState(state)));
         }
 
         @Override
         public void onMetadataChanged(@Nullable MediaMetadata metadata) {
             super.onMetadataChanged(metadata);
 
-            if (!isStarted())
+            if (!hasSubscriptions())
                 return;
 
             Log.i(TAG, "Session metadata changed: " + metadata);
@@ -288,7 +304,7 @@ public class PlaybackMonitor extends State {
         public void onExtrasChanged(@Nullable Bundle extras) {
             super.onExtrasChanged(extras);
 
-            if (!isStarted())
+            if (!hasSubscriptions())
                 return;
 
             Log.i(TAG, "Session extras changed: " + extras);
