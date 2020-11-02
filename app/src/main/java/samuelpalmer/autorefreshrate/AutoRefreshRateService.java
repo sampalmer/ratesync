@@ -96,12 +96,6 @@ public class AutoRefreshRateService extends Service {
 
         refreshRateUpdater.updateRefreshRateForFrameRate(null); }
 
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
-        Log.i(TAG, "Start command received");
-        return super.onStartCommand(intent, flags, startId);
-    }
-
     private final EventHandler gotFrameRate = new EventHandler() {
         @Override
         public void update() {
@@ -132,12 +126,16 @@ public class AutoRefreshRateService extends Service {
 
     };
 
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        Log.i(TAG, "Start command received");
+        return super.onStartCommand(intent, flags, startId);
+    }
+
     @Nullable
     @Override
     public IBinder onBind(Intent intent) {
         return null;
     }
-
-
 
 }
