@@ -15,7 +15,6 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.os.HandlerCompat;
 
-import samuelpalmer.autorefreshrate.testing.FieldConstants;
 import samuelpalmer.autorefreshrate.utilities.eventhandling.EventHandler;
 
 /**
@@ -44,7 +43,9 @@ public class AutoRefreshRateService extends Service {
         WAITING_FOR_PLAYBACK,
         WAITING_FOR_PAUSE,
         HOLDING_PAUSE,
-        PLAYING_NOT_IN_PREVIEW
+        PAUSE_HOLD_COMPLETE,
+        RESUMING,
+        REFRESH_RATE_SET,
     }
 
     @Override
@@ -195,8 +196,8 @@ public class AutoRefreshRateService extends Service {
             Log.i(TAG, "Got stop event while paused. Maybe the pause was triggered by a preview completing. Waiting for playback before we try again.");
             handler.removeCallbacks(pauseHoldComplete);
             state = State.WAITING_FOR_PLAYBACK;
-        } else if ((state == State.HOLDING_PAUSE || state == State.PLAYING_NOT_IN_PREVIEW) && playbackState.getState() != PlaybackState.STATE_PAUSED) {
-            Log.w(TAG, "State unexpectedly changed to " + new FieldConstants<>(PlaybackState.class, "STATE_").getName(playbackState.getState()));
+        } else if (state == State.RESUMING) {
+            checkIfResumingComplete(playbackState);
         }
     }
 
@@ -223,26 +224,42 @@ public class AutoRefreshRateService extends Service {
             }
 
             Log.i(TAG, "Pause held for " + PAUSE_HOLD_TIME_MILLIS + "ms. Playback is not a preview.");
-            state = State.PLAYING_NOT_IN_PREVIEW;
+            state = State.PAUSE_HOLD_COMPLETE;
             somethingChanged();
         }
     };
 
     private void somethingChanged() {
-        if (frameRate != null && state == State.PLAYING_NOT_IN_PREVIEW) {
-            Log.i(TAG, "We know the frame rate and are not in a preview. Switching refresh rate and resuming playback.");
-            refreshRateUpdater.updateRefreshRateForFrameRate(frameRate);
+        if (frameRate != null && state == State.PAUSE_HOLD_COMPLETE) {
+            // Netflix sometimes exist the video if we switch mode while paused, so we need to either resume or restart the session altogether
+            Log.i(TAG, "We know the frame rate and are not in a preview. Resuming playback.");
+            state = State.RESUMING;
 
-            // Sometimes Netflix resumes playback after we pause it, so we might not need to resume
-            // We don't want to resume unless necessary, since the play command can have side effects
-            if (currentSession.getPlaybackState().getState() == PlaybackState.STATE_PAUSED)
+            PlaybackState playbackState = currentSession.getPlaybackState();
+
+            // Only sending the play command when necessary since it can have side effects such as opening the selected item in Netflix
+            if (playbackState.getState() == PlaybackState.STATE_PAUSED)
                 currentSession.getTransportControls().play();
-        } else if (frameRate != null && state != State.PLAYING_NOT_IN_PREVIEW) {
+
+            // Sometimes Netflix resumes playback after we pause it, so we might already be resumed
+            checkIfResumingComplete(playbackState);
+        } else if (frameRate != null && state != State.PAUSE_HOLD_COMPLETE) {
             Log.i(TAG, "Got the frame rate but don't know whether we're in a preview. Waiting to find out.");
-        } else if (frameRate == null && state == State.PLAYING_NOT_IN_PREVIEW) {
+        } else if (frameRate == null && state == State.PAUSE_HOLD_COMPLETE) {
             Log.i(TAG, "We know we're not in a preview but don't know the frame rate. Waiting to find out.");
         } else {
             Log.w(TAG, "Don't know frame rate or whether we're in a preview. We shouldn't have got here.");
+        }
+    }
+
+    private void checkIfResumingComplete(PlaybackState playbackState) {
+        if (state != State.RESUMING)
+            throw new IllegalStateException("In state " + state.name());
+
+        if (playbackState.getState() == PlaybackState.STATE_PLAYING) {
+            Log.i(TAG, "Playback resumed. Switching refresh rate.");
+            refreshRateUpdater.updateRefreshRateForFrameRate(frameRate);
+            state = State.REFRESH_RATE_SET;
         }
     }
 
