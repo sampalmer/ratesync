@@ -247,6 +247,22 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
 
         result.append("state=");
         result.append(stateName);
+        result.append(", ");
+
+        result.append("position=");
+        result.append(playbackState.getPosition());
+        result.append(", ");
+
+        result.append("lastPositionUpdateTime=");
+        result.append(playbackState.getLastPositionUpdateTime());
+        result.append(", ");
+
+        result.append("playbackSpeed=");
+        result.append(playbackState.getPlaybackSpeed());
+        result.append(", ");
+
+        result.append("errorMessage=");
+        result.append(playbackState.getErrorMessage());
         result.append("}");
 
         return result.toString();

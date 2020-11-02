@@ -5,13 +5,17 @@ import android.app.Service;
 import android.content.Intent;
 import android.media.session.MediaController;
 import android.media.session.PlaybackState;
+import android.os.Handler;
 import android.os.IBinder;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
+import androidx.core.os.HandlerCompat;
 
+import samuelpalmer.autorefreshrate.testing.FieldConstants;
 import samuelpalmer.autorefreshrate.utilities.eventhandling.EventHandler;
 
 /**
@@ -21,12 +25,27 @@ public class AutoRefreshRateService extends Service {
 
     private static final String TAG = AutoRefreshRateService.class.getSimpleName();
 
+    private static final int PAUSE_ATTEMPT_INTERVAL_MILLIS = 500;
+    private static final int PAUSE_HOLD_TIME_MILLIS = 500;
+
     private FrameRateMonitor frameRateMonitor;
     private RefreshRateUpdater refreshRateUpdater;
     private PlaybackMonitor playbackMonitor;
+    private Handler handler;
+    private KeyEventListener keyEventListener;
 
     private Float frameRate;
     private MediaController currentSession;
+    private State state;
+    private long lastKeyEventTimeMillis = Long.MIN_VALUE;
+
+    private enum State {
+        WAITING_FOR_SESSION,
+        WAITING_FOR_PLAYBACK,
+        WAITING_FOR_PAUSE,
+        HOLDING_PAUSE,
+        PLAYING_NOT_IN_PREVIEW
+    }
 
     @Override
     public void onCreate() {
@@ -45,10 +64,13 @@ public class AutoRefreshRateService extends Service {
         frameRateMonitor = new FrameRateMonitor(this);
         refreshRateUpdater = new RefreshRateUpdater(this);
         playbackMonitor = new PlaybackMonitor(this);
+        handler = HandlerCompat.createAsync(getMainLooper());
+        keyEventListener = new KeyEventListener(this);
 
         frameRateMonitor.subscribe(gotFrameRate);
         refreshRateUpdater.ensureStarted();
         playbackMonitor.subscribe(mediaSessionChanged);
+        keyEventListener.subscribe(onKeyPress);
     }
 
     @Override
@@ -58,16 +80,24 @@ public class AutoRefreshRateService extends Service {
 
         resetSession();
 
+        keyEventListener.unsubscribe(onKeyPress);
         playbackMonitor.unsubscribe(mediaSessionChanged);
         refreshRateUpdater.ensureStopped();
         frameRateMonitor.unsubscribe(gotFrameRate);
 
+        keyEventListener = null;
+        handler = null;
         playbackMonitor = null;
         refreshRateUpdater = null;
         frameRateMonitor = null;
 
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
     }
+
+    private final EventHandler onKeyPress = () -> {
+        Log.d(TAG, "Got key press");
+        lastKeyEventTimeMillis = System.currentTimeMillis();
+    };
 
     private final EventHandler mediaSessionChanged = new EventHandler() {
         @Override
@@ -82,19 +112,30 @@ public class AutoRefreshRateService extends Service {
             if (newSession != null) {
                 Log.i(TAG, "Media session started. Waiting for frame rate to arrive.");
                 currentSession = newSession;
+                state = State.WAITING_FOR_PLAYBACK;
+                newSession.registerCallback(sessionStateChanged);
+
+                PlaybackState playbackState = newSession.getPlaybackState();
+                handlePlaybackState(playbackState);
             }
         }
     };
 
     private void resetSession() {
+        lastKeyEventTimeMillis = Long.MIN_VALUE;
+        state = State.WAITING_FOR_SESSION;
         frameRate = null;
+
+        handler.removeCallbacks(attemptPause);
+        handler.removeCallbacks(pauseHoldComplete);
 
         if (currentSession != null) {
             currentSession.unregisterCallback(sessionStateChanged);
             currentSession = null;
         }
 
-        refreshRateUpdater.updateRefreshRateForFrameRate(null); }
+        refreshRateUpdater.updateRefreshRateForFrameRate(null);
+    }
 
     private final EventHandler gotFrameRate = new EventHandler() {
         @Override
@@ -104,10 +145,16 @@ public class AutoRefreshRateService extends Service {
                 return;
             }
 
-            frameRate = frameRateMonitor.getFrameRate();
+            float newFrameRate = frameRateMonitor.getFrameRate();
+            if (frameRate != null) {
+                Log.w(TAG, "Got frame rate " + newFrameRate + " FPS, but we already have frame rate " + frameRate + ". Ignoring.");
+                return;
+            }
 
-            Log.i(TAG, "Got frame rate " + frameRate + "  Hz for media session. Attempting to seek to work out if this is a preview...");
-            currentSession.registerCallback(sessionStateChanged);
+            frameRate = newFrameRate;
+
+            Log.i(TAG, "Got frame rate " + AutoRefreshRateService.this.frameRate + " Hz for media session");
+            somethingChanged();
         }
     };
 
@@ -119,12 +166,85 @@ public class AutoRefreshRateService extends Service {
 
             if (playbackState == null) {
                 Log.w(TAG, "Playback state changed to null. Ignoring.");
-                //noinspection UnnecessaryReturnStatement
                 return;
             }
+
+            handlePlaybackState(playbackState);
         }
 
     };
+
+    private void handlePlaybackState(@NonNull PlaybackState playbackState) {
+        if (state == State.WAITING_FOR_PLAYBACK && playbackState.getState() == PlaybackState.STATE_PLAYING) {
+            Log.i(TAG, "Video is playing. Attempting to pause to work out whether it's a preview.");
+            lastKeyEventTimeMillis = Long.MIN_VALUE;
+            state = State.WAITING_FOR_PAUSE;
+            attemptPause.run();
+        } else if (state == State.WAITING_FOR_PAUSE && playbackState.getState() == PlaybackState.STATE_PAUSED) {
+            handler.removeCallbacks(attemptPause);
+
+            if (lastKeyEventTimeMillis >= System.currentTimeMillis() - 1000) {
+                Log.i(TAG, "Got pause event after a recent key press. Maybe it was paused by the user? Waiting for playback before we try again.");
+                state = State.WAITING_FOR_PLAYBACK;
+            } else {
+                Log.i(TAG, "Successfully paused without a corresponding key-press. Waiting to confirm this isn't a preview transitioning into stopped state.");
+                state = State.HOLDING_PAUSE;
+                handler.postDelayed(pauseHoldComplete, PAUSE_HOLD_TIME_MILLIS);
+            }
+        } else if (state == State.HOLDING_PAUSE && playbackState.getState() == PlaybackState.STATE_STOPPED) {
+            Log.i(TAG, "Got stop event while paused. Maybe the pause was triggered by a preview completing. Waiting for playback before we try again.");
+            handler.removeCallbacks(pauseHoldComplete);
+            state = State.WAITING_FOR_PLAYBACK;
+        } else if ((state == State.HOLDING_PAUSE || state == State.PLAYING_NOT_IN_PREVIEW) && playbackState.getState() != PlaybackState.STATE_PAUSED) {
+            Log.w(TAG, "State unexpectedly changed to " + new FieldConstants<>(PlaybackState.class, "STATE_").getName(playbackState.getState()));
+        }
+    }
+
+    private final Runnable attemptPause = new Runnable() {
+        @Override
+        public void run() {
+            if (state != State.WAITING_FOR_PAUSE) {
+                Log.w(TAG, "Got pause attempt callback when not waiting for pause");
+                return;
+            }
+
+            Log.v(TAG, "Attempting pause");
+            currentSession.getTransportControls().pause();
+            handler.postDelayed(attemptPause, PAUSE_ATTEMPT_INTERVAL_MILLIS);
+        }
+    };
+
+    private final Runnable pauseHoldComplete = new Runnable() {
+        @Override
+        public void run() {
+            if (state != State.HOLDING_PAUSE) {
+                Log.w(TAG, "Got pause hold complete callback while not holding pause. Ignoring.");
+                return;
+            }
+
+            Log.i(TAG, "Pause held for " + PAUSE_HOLD_TIME_MILLIS + "ms. Playback is not a preview.");
+            state = State.PLAYING_NOT_IN_PREVIEW;
+            somethingChanged();
+        }
+    };
+
+    private void somethingChanged() {
+        if (frameRate != null && state == State.PLAYING_NOT_IN_PREVIEW) {
+            Log.i(TAG, "We know the frame rate and are not in a preview. Switching refresh rate and resuming playback.");
+            refreshRateUpdater.updateRefreshRateForFrameRate(frameRate);
+
+            // Sometimes Netflix resumes playback after we pause it, so we might not need to resume
+            // We don't want to resume unless necessary, since the play command can have side effects
+            if (currentSession.getPlaybackState().getState() == PlaybackState.STATE_PAUSED)
+                currentSession.getTransportControls().play();
+        } else if (frameRate != null && state != State.PLAYING_NOT_IN_PREVIEW) {
+            Log.i(TAG, "Got the frame rate but don't know whether we're in a preview. Waiting to find out.");
+        } else if (frameRate == null && state == State.PLAYING_NOT_IN_PREVIEW) {
+            Log.i(TAG, "We know we're not in a preview but don't know the frame rate. Waiting to find out.");
+        } else {
+            Log.w(TAG, "Don't know frame rate or whether we're in a preview. We shouldn't have got here.");
+        }
+    }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
