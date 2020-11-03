@@ -26,6 +26,7 @@ public class AutoRefreshRateService extends Service {
 
     private static final int PAUSE_ATTEMPT_INTERVAL_MILLIS = 500;
     private static final int PAUSE_HOLD_TIME_MILLIS = 500;
+    private static final int KEY_PRESS_DELAY_MILLIS = 500;
 
     private FrameRateMonitor frameRateMonitor;
     private RefreshRateUpdater refreshRateUpdater;
@@ -36,12 +37,12 @@ public class AutoRefreshRateService extends Service {
     private Float frameRate;
     private MediaController currentSession;
     private State state;
-    private long lastKeyEventTimeMillis = Long.MIN_VALUE;
 
     private enum State {
         WAITING_FOR_SESSION,
         WAITING_FOR_PLAYBACK,
         WAITING_FOR_PAUSE,
+        WAITING_FOR_PAUSE_POSTPONED,
         HOLDING_PAUSE,
         PAUSE_HOLD_COMPLETE,
         RESUMING,
@@ -95,9 +96,20 @@ public class AutoRefreshRateService extends Service {
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
     }
 
-    private final EventHandler onKeyPress = () -> {
-        Log.d(TAG, "Got key press");
-        lastKeyEventTimeMillis = System.currentTimeMillis();
+    private final EventHandler onKeyPress = new EventHandler() {
+
+        @Override
+        public void update() {
+            if (state != State.WAITING_FOR_PAUSE)
+                return;
+
+            Log.i(TAG, "Got key press. Postponing pause attempts.");
+            state = State.WAITING_FOR_PAUSE_POSTPONED;
+            handler.removeCallbacks(attemptPause);
+            handler.removeCallbacks(resumeWaitingForPause);
+            handler.postDelayed(resumeWaitingForPause, KEY_PRESS_DELAY_MILLIS);
+        }
+
     };
 
     private final EventHandler mediaSessionChanged = new EventHandler() {
@@ -123,10 +135,10 @@ public class AutoRefreshRateService extends Service {
     };
 
     private void resetSession() {
-        lastKeyEventTimeMillis = Long.MIN_VALUE;
         state = State.WAITING_FOR_SESSION;
         frameRate = null;
 
+        handler.removeCallbacks(resumeWaitingForPause);
         handler.removeCallbacks(attemptPause);
         handler.removeCallbacks(pauseHoldComplete);
 
@@ -178,22 +190,15 @@ public class AutoRefreshRateService extends Service {
     private void handlePlaybackState(@NonNull PlaybackState playbackState) {
         if (state == State.WAITING_FOR_PLAYBACK && playbackState.getState() == PlaybackState.STATE_PLAYING) {
             Log.i(TAG, "Video is playing. Attempting to pause to work out whether it's a preview.");
-            lastKeyEventTimeMillis = Long.MIN_VALUE;
             state = State.WAITING_FOR_PAUSE;
             attemptPause.run();
         } else if (state == State.WAITING_FOR_PAUSE && playbackState.getState() == PlaybackState.STATE_PAUSED) {
+            Log.i(TAG, "Successfully paused without a corresponding key-press. Waiting to confirm this isn't a preview transitioning into stopped state.");
             handler.removeCallbacks(attemptPause);
-
-            if (lastKeyEventTimeMillis >= System.currentTimeMillis() - 1000) {
-                Log.i(TAG, "Got pause event after a recent key press. Maybe it was paused by the user? Waiting for playback before we try again.");
-                state = State.WAITING_FOR_PLAYBACK;
-            } else {
-                Log.i(TAG, "Successfully paused without a corresponding key-press. Waiting to confirm this isn't a preview transitioning into stopped state.");
-                state = State.HOLDING_PAUSE;
-                handler.postDelayed(pauseHoldComplete, PAUSE_HOLD_TIME_MILLIS);
-            }
+            state = State.HOLDING_PAUSE;
+            handler.postDelayed(pauseHoldComplete, PAUSE_HOLD_TIME_MILLIS);
         } else if (state == State.HOLDING_PAUSE && playbackState.getState() == PlaybackState.STATE_STOPPED) {
-            Log.i(TAG, "Got stop event while paused. Maybe the pause was triggered by a preview completing. Waiting for playback before we try again.");
+            Log.i(TAG, "Got stop event. Maybe the pause was triggered by a preview completing. Waiting for playback before we try again.");
             handler.removeCallbacks(pauseHoldComplete);
             state = State.WAITING_FOR_PLAYBACK;
         } else if (state == State.RESUMING) {
@@ -212,6 +217,27 @@ public class AutoRefreshRateService extends Service {
             Log.v(TAG, "Attempting pause");
             currentSession.getTransportControls().pause();
             handler.postDelayed(attemptPause, PAUSE_ATTEMPT_INTERVAL_MILLIS);
+        }
+    };
+
+    private final Runnable resumeWaitingForPause = new Runnable() {
+        @Override
+        public void run() {
+            if (state != State.WAITING_FOR_PAUSE_POSTPONED) {
+                Log.w(TAG, "Got resume pause attempts callback when not postponing pause attempts");
+                return;
+            }
+
+            PlaybackState playbackState = currentSession.getPlaybackState();
+            if (playbackState.getState() == PlaybackState.STATE_PAUSED) {
+                Log.i(TAG, "Waiting for playback before resuming pause attempts");
+                state = State.WAITING_FOR_PLAYBACK;
+            } else {
+                Log.i(TAG, "Resuming pause attempts");
+                state = State.WAITING_FOR_PAUSE;
+            }
+
+            attemptPause.run();
         }
     };
 
