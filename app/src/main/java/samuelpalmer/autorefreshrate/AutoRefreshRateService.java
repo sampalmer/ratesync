@@ -4,16 +4,12 @@ import android.app.Notification;
 import android.app.Service;
 import android.content.Intent;
 import android.media.session.MediaController;
-import android.media.session.PlaybackState;
-import android.os.Handler;
 import android.os.IBinder;
 import android.util.Log;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
-import androidx.core.os.HandlerCompat;
 
 import samuelpalmer.autorefreshrate.utilities.eventhandling.EventHandler;
 
@@ -24,30 +20,14 @@ public class AutoRefreshRateService extends Service {
 
     private static final String TAG = AutoRefreshRateService.class.getSimpleName();
 
-    private static final int PAUSE_ATTEMPT_INTERVAL_MILLIS = 500;
-    private static final int PAUSE_HOLD_TIME_MILLIS = 500;
-    private static final int KEY_PRESS_DELAY_MILLIS = 500;
-
     private FrameRateMonitor frameRateMonitor;
     private RefreshRateUpdater refreshRateUpdater;
     private PlaybackMonitor playbackMonitor;
-    private Handler handler;
-    private KeyEventListener keyEventListener;
 
     private Float frameRate;
     private MediaController currentSession;
-    private State state;
-
-    private enum State {
-        WAITING_FOR_SESSION,
-        WAITING_FOR_PLAYBACK,
-        WAITING_FOR_PAUSE,
-        WAITING_FOR_PAUSE_POSTPONED,
-        HOLDING_PAUSE,
-        PAUSE_HOLD_COMPLETE,
-        RESUMING,
-        REFRESH_RATE_SET,
-    }
+    private NetflixPreviewDetector previewDetector;
+    private boolean isPossiblyPreview = true;
 
     @Override
     public void onCreate() {
@@ -66,13 +46,10 @@ public class AutoRefreshRateService extends Service {
         frameRateMonitor = new FrameRateMonitor(this);
         refreshRateUpdater = new RefreshRateUpdater(this);
         playbackMonitor = new PlaybackMonitor(this);
-        handler = HandlerCompat.createAsync(getMainLooper());
-        keyEventListener = new KeyEventListener(this);
 
         frameRateMonitor.subscribe(gotFrameRate);
         refreshRateUpdater.ensureStarted();
         playbackMonitor.subscribe(mediaSessionChanged);
-        keyEventListener.subscribe(onKeyPress);
     }
 
     @Override
@@ -82,35 +59,16 @@ public class AutoRefreshRateService extends Service {
 
         resetSession();
 
-        keyEventListener.unsubscribe(onKeyPress);
         playbackMonitor.unsubscribe(mediaSessionChanged);
         refreshRateUpdater.ensureStopped();
         frameRateMonitor.unsubscribe(gotFrameRate);
 
-        keyEventListener = null;
-        handler = null;
         playbackMonitor = null;
         refreshRateUpdater = null;
         frameRateMonitor = null;
 
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
     }
-
-    private final EventHandler onKeyPress = new EventHandler() {
-
-        @Override
-        public void update() {
-            if (state != State.WAITING_FOR_PAUSE)
-                return;
-
-            Log.i(TAG, "Got key press. Postponing pause attempts.");
-            state = State.WAITING_FOR_PAUSE_POSTPONED;
-            handler.removeCallbacks(attemptPause);
-            handler.removeCallbacks(resumeWaitingForPause);
-            handler.postDelayed(resumeWaitingForPause, KEY_PRESS_DELAY_MILLIS);
-        }
-
-    };
 
     private final EventHandler mediaSessionChanged = new EventHandler() {
         @Override
@@ -125,26 +83,23 @@ public class AutoRefreshRateService extends Service {
             if (newSession != null) {
                 Log.i(TAG, "Media session started. Waiting for frame rate to arrive.");
                 currentSession = newSession;
-                state = State.WAITING_FOR_PLAYBACK;
-                newSession.registerCallback(sessionStateChanged);
-
-                PlaybackState playbackState = newSession.getPlaybackState();
-                handlePlaybackState(playbackState);
+                previewDetector = new NetflixPreviewDetector(AutoRefreshRateService.this, newSession);
+                previewDetector.subscribe(previewStatusChanged);
+                isPossiblyPreview = previewDetector.isPossiblyPreview();
             }
         }
     };
 
     private void resetSession() {
-        state = State.WAITING_FOR_SESSION;
         frameRate = null;
+        isPossiblyPreview = true;
 
-        handler.removeCallbacks(resumeWaitingForPause);
-        handler.removeCallbacks(attemptPause);
-        handler.removeCallbacks(pauseHoldComplete);
-
-        if (currentSession != null) {
-            currentSession.unregisterCallback(sessionStateChanged);
+        if (currentSession != null)
             currentSession = null;
+
+        if (previewDetector != null) {
+            previewDetector.unsubscribe(previewStatusChanged);
+            previewDetector = null;
         }
 
         refreshRateUpdater.updateRefreshRateForFrameRate(null);
@@ -171,121 +126,24 @@ public class AutoRefreshRateService extends Service {
         }
     };
 
-    private final MediaController.Callback sessionStateChanged = new MediaController.Callback() {
-
+    private final EventHandler previewStatusChanged = new EventHandler() {
         @Override
-        public void onPlaybackStateChanged(@Nullable PlaybackState playbackState) {
-            super.onPlaybackStateChanged(playbackState);
-
-            if (playbackState == null) {
-                Log.w(TAG, "Playback state changed to null. Ignoring.");
-                return;
+        public void update() {
+            if (!previewDetector.isPossiblyPreview()) {
+                isPossiblyPreview = false;
+                previewDetector.unsubscribe(previewStatusChanged);
+                previewDetector = null;
+                somethingChanged();
             }
 
-            handlePlaybackState(playbackState);
-        }
-
-    };
-
-    private void handlePlaybackState(@NonNull PlaybackState playbackState) {
-        if (state == State.WAITING_FOR_PLAYBACK && playbackState.getState() == PlaybackState.STATE_PLAYING) {
-            Log.i(TAG, "Video is playing. Attempting to pause to work out whether it's a preview.");
-            state = State.WAITING_FOR_PAUSE;
-            attemptPause.run();
-        } else if (state == State.WAITING_FOR_PAUSE && playbackState.getState() == PlaybackState.STATE_PAUSED) {
-            Log.i(TAG, "Successfully paused without a corresponding key-press. Waiting to confirm this isn't a preview transitioning into stopped state.");
-            handler.removeCallbacks(attemptPause);
-            state = State.HOLDING_PAUSE;
-            handler.postDelayed(pauseHoldComplete, PAUSE_HOLD_TIME_MILLIS);
-        } else if (state == State.HOLDING_PAUSE && playbackState.getState() == PlaybackState.STATE_STOPPED) {
-            Log.i(TAG, "Got stop event. Maybe the pause was triggered by a preview completing. Waiting for playback before we try again.");
-            handler.removeCallbacks(pauseHoldComplete);
-            state = State.WAITING_FOR_PLAYBACK;
-        } else if (state == State.RESUMING) {
-            checkIfResumingComplete(playbackState);
-        }
-    }
-
-    private final Runnable attemptPause = new Runnable() {
-        @Override
-        public void run() {
-            if (state != State.WAITING_FOR_PAUSE) {
-                Log.w(TAG, "Got pause attempt callback when not waiting for pause");
-                return;
-            }
-
-            Log.v(TAG, "Attempting pause");
-            currentSession.getTransportControls().pause();
-            handler.postDelayed(attemptPause, PAUSE_ATTEMPT_INTERVAL_MILLIS);
-        }
-    };
-
-    private final Runnable resumeWaitingForPause = new Runnable() {
-        @Override
-        public void run() {
-            if (state != State.WAITING_FOR_PAUSE_POSTPONED) {
-                Log.w(TAG, "Got resume pause attempts callback when not postponing pause attempts");
-                return;
-            }
-
-            PlaybackState playbackState = currentSession.getPlaybackState();
-            if (playbackState.getState() == PlaybackState.STATE_PAUSED) {
-                Log.i(TAG, "Waiting for playback before resuming pause attempts");
-                state = State.WAITING_FOR_PLAYBACK;
-            } else {
-                Log.i(TAG, "Resuming pause attempts");
-                state = State.WAITING_FOR_PAUSE;
-            }
-
-            attemptPause.run();
-        }
-    };
-
-    private final Runnable pauseHoldComplete = new Runnable() {
-        @Override
-        public void run() {
-            if (state != State.HOLDING_PAUSE) {
-                Log.w(TAG, "Got pause hold complete callback while not holding pause. Ignoring.");
-                return;
-            }
-
-            Log.i(TAG, "Pause held for " + PAUSE_HOLD_TIME_MILLIS + "ms. Playback is not a preview.");
-            state = State.PAUSE_HOLD_COMPLETE;
-            somethingChanged();
+            // We currently don't care if the media session turns back into a preview. That's not a supported scenario yet. :)
         }
     };
 
     private void somethingChanged() {
-        if (frameRate != null && state == State.PAUSE_HOLD_COMPLETE) {
-            // Netflix sometimes exist the video if we switch mode while paused, so we need to either resume or restart the session altogether
-            Log.i(TAG, "We know the frame rate and are not in a preview. Resuming playback.");
-            state = State.RESUMING;
-
-            PlaybackState playbackState = currentSession.getPlaybackState();
-
-            // Only sending the play command when necessary since it can have side effects such as opening the selected item in Netflix
-            if (playbackState.getState() == PlaybackState.STATE_PAUSED)
-                currentSession.getTransportControls().play();
-
-            // Sometimes Netflix resumes playback after we pause it, so we might already be resumed
-            checkIfResumingComplete(playbackState);
-        } else if (frameRate != null && state != State.PAUSE_HOLD_COMPLETE) {
-            Log.i(TAG, "Got the frame rate but don't know whether we're in a preview. Waiting to find out.");
-        } else if (frameRate == null && state == State.PAUSE_HOLD_COMPLETE) {
-            Log.i(TAG, "We know we're not in a preview but don't know the frame rate. Waiting to find out.");
-        } else {
-            Log.w(TAG, "Don't know frame rate or whether we're in a preview. We shouldn't have got here.");
-        }
-    }
-
-    private void checkIfResumingComplete(PlaybackState playbackState) {
-        if (state != State.RESUMING)
-            throw new IllegalStateException("In state " + state.name());
-
-        if (playbackState.getState() == PlaybackState.STATE_PLAYING) {
-            Log.i(TAG, "Playback resumed. Switching refresh rate.");
+        if (frameRate != null && !isPossiblyPreview) {
+            Log.i(TAG, "Got frame rate and normal playback. Switching refresh rate.");
             refreshRateUpdater.updateRefreshRateForFrameRate(frameRate);
-            state = State.REFRESH_RATE_SET;
         }
     }
 
