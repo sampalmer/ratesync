@@ -26,8 +26,8 @@ public class NetflixPreviewDetector extends EventRegistrarAdaptor {
     /** How long the video must stay in paused state for us to confirm it's not just transitioning into stopped state */
     private static final int PAUSE_HOLD_TIME_MILLIS = 500;
 
-    /** How long postpone pause attempts after the user presses a key, in milliseconds */
-    private static final int KEY_PRESS_DELAY_MILLIS = 500;
+    /** How long to postpone pause attempts after the user presses a key, in milliseconds */
+    private static final int KEY_PRESS_DELAY_MILLIS = 1000;
 
     private final MediaController mediaSession;
     private final Handler handler;
