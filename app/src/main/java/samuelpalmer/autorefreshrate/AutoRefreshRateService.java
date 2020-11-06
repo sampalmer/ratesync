@@ -21,7 +21,7 @@ public class AutoRefreshRateService extends Service {
     private static final String TAG = AutoRefreshRateService.class.getSimpleName();
 
     private FrameRateMonitor frameRateMonitor;
-    private RefreshRateUpdater refreshRateUpdater;
+    private RefreshRateOverrider refreshRateOverrider;
     private PlaybackMonitor playbackMonitor;
 
     private Float frameRate;
@@ -44,11 +44,11 @@ public class AutoRefreshRateService extends Service {
         startForeground(Notifications.ID_SERVICE, serviceNotification);
 
         frameRateMonitor = new FrameRateMonitor(this);
-        refreshRateUpdater = new RefreshRateUpdater(this);
+        refreshRateOverrider = new RefreshRateOverrider(this);
         playbackMonitor = new PlaybackMonitor(this);
 
         frameRateMonitor.subscribe(gotFrameRate);
-        refreshRateUpdater.ensureStarted();
+        refreshRateOverrider.ensureStarted();
         playbackMonitor.subscribe(mediaSessionChanged);
     }
 
@@ -60,11 +60,11 @@ public class AutoRefreshRateService extends Service {
         resetSession();
 
         playbackMonitor.unsubscribe(mediaSessionChanged);
-        refreshRateUpdater.ensureStopped();
+        refreshRateOverrider.ensureStopped();
         frameRateMonitor.unsubscribe(gotFrameRate);
 
         playbackMonitor = null;
-        refreshRateUpdater = null;
+        refreshRateOverrider = null;
         frameRateMonitor = null;
 
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
@@ -82,6 +82,7 @@ public class AutoRefreshRateService extends Service {
 
             if (newSession != null) {
                 Log.i(TAG, "Media session started. Waiting for frame rate to arrive.");
+
                 currentSession = newSession;
                 previewDetector = new NetflixPreviewDetector(AutoRefreshRateService.this, newSession);
                 previewDetector.subscribe(previewStatusChanged);
@@ -102,7 +103,7 @@ public class AutoRefreshRateService extends Service {
             previewDetector = null;
         }
 
-        refreshRateUpdater.updateRefreshRateForFrameRate(null);
+        refreshRateOverrider.updateRefreshRateForFrameRate(null);
     }
 
     private final EventHandler gotFrameRate = new EventHandler() {
@@ -143,7 +144,7 @@ public class AutoRefreshRateService extends Service {
     private void somethingChanged() {
         if (frameRate != null && !isPossiblyPreview) {
             Log.i(TAG, "Got frame rate and normal playback. Switching refresh rate.");
-            refreshRateUpdater.updateRefreshRateForFrameRate(frameRate);
+            // TODO: Launch refresh rate switching activity, then wait for media session to go away, then switch refresh rate, then switch back, then resume playback
         }
     }
 

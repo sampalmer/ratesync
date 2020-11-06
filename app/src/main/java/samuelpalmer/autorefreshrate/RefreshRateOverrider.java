@@ -29,9 +29,9 @@ import samuelpalmer.autorefreshrate.utilities.eventhandling.NullEventRegistrarAd
  */
 @SuppressLint("ObsoleteSdkInt") // This can be removed once we lower the min SDK version
 @SuppressWarnings({"unused", "RedundantSuppression"})
-public class RefreshRateUpdater extends State {
+public class RefreshRateOverrider extends State {
 
-    private static final String TAG = RefreshRateUpdater.class.getSimpleName();
+    private static final String TAG = RefreshRateOverrider.class.getSimpleName();
 
     private final View view;
     private final WindowManager windows;
@@ -39,7 +39,7 @@ public class RefreshRateUpdater extends State {
 
     private Float currentFrameRateFps;
 
-    public RefreshRateUpdater(Context context) {
+    public RefreshRateOverrider(Context context) {
         windows = ContextCompat.getSystemService(context, WindowManager.class);
         view = new View(context);
         layout = generateLayout();

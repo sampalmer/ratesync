@@ -41,6 +41,20 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".RefreshRateSwitcherActivity"
+            android:label="@string/app_name"
+            android:screenOrientation="landscape"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:autoRemoveFromRecents="true"
+            android:noHistory="true"
+            android:alwaysRetainTaskState="false"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            />
+
         <service android:name=".AutoRefreshRateService" />
 
         <service android:name=".NotificationListener"
