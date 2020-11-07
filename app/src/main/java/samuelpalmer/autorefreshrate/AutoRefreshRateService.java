@@ -129,6 +129,9 @@ public class AutoRefreshRateService extends Service {
                         Log.i(TAG, "Session ended. Restoring default refresh rate.");
                         refreshRateOverrider.updateRefreshRateForFrameRate(null);
                         resetSession();
+                    } else if (currentSession == null) {
+                        Log.i(TAG, "Got current session.");
+                        currentSession = newSession;
                     } else {
                         Log.i(TAG, "Session changed. Restoring default refresh rate. Restarting detection.");
                         refreshRateOverrider.updateRefreshRateForFrameRate(null);
@@ -177,7 +180,6 @@ public class AutoRefreshRateService extends Service {
                 return;
             }
 
-            //noinspection ConstantConditions
             float newFrameRate = frameRateMonitor.getFrameRate();
             if (frameRate != null) {
                 Log.w(TAG, "Got frame rate " + newFrameRate + " FPS, but we already have frame rate " + frameRate + ". Ignoring.");
@@ -245,8 +247,7 @@ public class AutoRefreshRateService extends Service {
                     rateSwitcher = null;
 
                     currentSession = playbackMonitor.getCurrentSession();
-                    if (currentSession == null)
-                        throw new IllegalStateException("Finished rate switching but we don't have a session");
+                    // The session may or may not be null, depending on the app
 
                     state = State.SWITCHED;
                     break;
