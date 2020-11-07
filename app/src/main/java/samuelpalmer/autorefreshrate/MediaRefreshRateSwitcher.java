@@ -1,6 +1,7 @@
 package samuelpalmer.autorefreshrate;
 
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.media.session.MediaController;
@@ -30,9 +31,11 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
     private final RefreshRateOverrider refreshRateOverrider;
     private final float targetFrameRateFps;
     private final Handler handler;
+    private final ActivityMonitor activityMonitor;
 
     private State state;
     private MediaController currentSession;
+    private String sessionPackage;
 
     public enum State {
         /** Not active */
@@ -56,6 +59,7 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
         this.playbackMonitor = playbackMonitor;
         this.refreshRateOverrider = refreshRateOverrider;
         this.targetFrameRateFps = targetFrameRateFps;
+        activityMonitor = new ActivityMonitor(context);
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
     }
 
@@ -69,7 +73,10 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
         if (currentSession == null)
             throw new IllegalStateException("Not currently in a session. This is probably a bug.");
 
+        sessionPackage = currentSession.getPackageName();
+
         playbackMonitor.subscribe(sessionChanged);
+        activityMonitor.subscribe(activityChanged);
 
         // We'll attempt to pause playback in case it takes a while for the activity to launch
         Log.d(TAG, "Sending pause command");
@@ -100,7 +107,11 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
         if (RefreshRateSwitcherActivity.instance != null)
             RefreshRateSwitcherActivity.instance.finish();
 
+        activityMonitor.unsubscribe(activityChanged);
         playbackMonitor.unsubscribe(sessionChanged);
+
+        sessionPackage = null;
+        currentSession = null;
     }
 
     private final EventHandler sessionChanged = new EventHandler() {
@@ -144,18 +155,24 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
                         throw new IllegalStateException("In state " + state.name() + " but we already have a session");
 
                     if (newSession != null) {
-                        currentSession = newSession;
-
-                        int playbackState = currentSession.getPlaybackState().getState();
-                        if (playbackState == PlaybackState.STATE_PLAYING) {
-                            Log.i(TAG, "Playback resumed");
+                        if (!newSession.getPackageName().equals(sessionPackage)) {
+                            Log.w(TAG, "Session started for package " + newSession.getPackageName() + " but expected package " + sessionPackage + ". Resetting.");
+                            reset();
+                            report();
                         } else {
-                            Log.i(TAG, "Playback is " + new FieldConstants<>(PlaybackState.class, "STATE_").getName(playbackState) + ". Sending play command.");
-                            currentSession.getTransportControls().play();
-                        }
+                            currentSession = newSession;
 
-                        state = State.COMPLETE;
-                        report();
+                            int playbackState = currentSession.getPlaybackState().getState();
+                            if (playbackState == PlaybackState.STATE_PLAYING) {
+                                Log.i(TAG, "Playback resumed");
+                            } else {
+                                Log.i(TAG, "Playback is " + new FieldConstants<>(PlaybackState.class, "STATE_").getName(playbackState) + ". Sending play command.");
+                                currentSession.getTransportControls().play();
+                            }
+
+                            state = State.COMPLETE;
+                            report();
+                        }
                     }
 
                     break;
@@ -198,6 +215,54 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
             Log.i(TAG, "Finishing activity");
             RefreshRateSwitcherActivity.instance.finish();
             state = State.CLOSING_ACTIVITY;
+        }
+    };
+
+    private final EventHandler activityChanged = new EventHandler() {
+        @Override
+        public void update() {
+            if (state == State.NOT_STARTED)
+                throw new IllegalStateException("Got activity change with state in " + state.name());
+
+            ComponentName newActivity = activityMonitor.currentOrNull();
+            if (newActivity == null) {
+                Log.w(TAG, "Lost track of the current activity");
+                return;
+            }
+
+            ComponentName switcherActivity = new ComponentName(context, RefreshRateSwitcherActivity.class);
+
+            switch (state) {
+                case STARTING_ACTIVITY:
+                    if (!newActivity.equals(switcherActivity)) {
+                        Log.w(TAG, "Landed on activity " + newActivity.toShortString() + " but expected " + switcherActivity);
+                        reset();
+                        report();
+                    }
+                    break;
+                case SWITCHING_REFRESH_RATE:
+                    Log.w(TAG, "Landed on activity " + newActivity.toShortString() + " while in state " + State.SWITCHING_REFRESH_RATE);
+                    reset();
+                    report();
+                    break;
+                case CLOSING_ACTIVITY:
+                    if (newActivity.getPackageName().equals(sessionPackage)) {
+                        Log.i(TAG, "Returned to media app without session. Resuming playback.");
+                        String commandOutput = ShellCommandRunner.run(context, "media dispatch play");
+                        if (commandOutput != null && !commandOutput.isEmpty())
+                            throw new RuntimeException("Got unexpected response from play command: " + commandOutput);
+
+                        state = State.COMPLETE;
+                        report();
+                    } else {
+                        if (!newActivity.equals(switcherActivity)) {
+                            Log.w(TAG, "Landed on activity " + newActivity.toShortString() + " but expected package " + sessionPackage);
+                            reset();
+                            report();
+                        }
+                    }
+                    break;
+            }
         }
     };
 

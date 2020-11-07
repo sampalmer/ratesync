@@ -3,7 +3,6 @@ package samuelpalmer.autorefreshrate;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
-import android.util.Base64;
 import android.util.Log;
 
 import androidx.annotation.MainThread;
@@ -11,17 +10,13 @@ import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 import androidx.core.os.HandlerCompat;
 
-import com.tananaev.adblib.AdbBase64;
 import com.tananaev.adblib.AdbConnection;
 import com.tananaev.adblib.AdbCrypto;
 import com.tananaev.adblib.AdbStream;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
-import java.security.NoSuchAlgorithmException;
-import java.security.spec.InvalidKeySpecException;
 
 import samuelpalmer.autorefreshrate.utilities.State;
 
@@ -41,12 +36,10 @@ public class AdbOutputReader extends State {
         void onLine(String line);
     }
 
-    @Nullable
-    private static AdbCrypto adbCrypto;
-
     private final Handler handler;
     private final String shellCommand;
     private final Listener listener;
+    private final AdbCrypto adbCrypto;
 
     @Nullable
     private Thread thread;
@@ -57,31 +50,8 @@ public class AdbOutputReader extends State {
         this.shellCommand = shellCommand;
         this.listener = listener;
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
-        getAdbCrypto(context);
+        adbCrypto = Adb.getAdbCrypto(context);
     }
-
-    private static void getAdbCrypto(Context context) {
-        if (adbCrypto != null)
-            return;
-
-        File privateKey = new File(context.getFilesDir(), "id_rsa");
-        File publicKey = new File(context.getFilesDir(), "id_rsa.pub");
-
-        try {
-            if (privateKey.exists() && publicKey.exists()) {
-                // The keys were previously generated, so we'll re-use them so the user doesn't have to re-authorise our app with ADB
-                adbCrypto = AdbCrypto.loadAdbKeyPair(androidBase64, privateKey, publicKey);
-            } else {
-                // This must be our first time, so we'll generate the keys. The user will have to authorise our app.
-                adbCrypto = AdbCrypto.generateAdbKeyPair(androidBase64);
-                adbCrypto.saveAdbKeyPair(privateKey, publicKey);
-            }
-        } catch (IOException | NoSuchAlgorithmException | InvalidKeySpecException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private static final AdbBase64 androidBase64 = data -> Base64.encodeToString(data, Base64.NO_WRAP);
 
     @Override
     protected void start() {
