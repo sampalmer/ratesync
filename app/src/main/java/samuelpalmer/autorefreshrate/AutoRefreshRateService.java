@@ -27,13 +27,34 @@ public class AutoRefreshRateService extends Service {
     private Float frameRate;
     private MediaController currentSession;
     private NetflixPreviewDetector previewDetector;
+    private MediaRefreshRateSwitcher rateSwitcher;
+
     private boolean isPossiblyPreview = true;
+    private State state;
+
+    private enum State {
+        /** Not doing anything. Waiting for the user to start a media session. */
+        IDLE,
+
+        /** A media session is active. Detecting the frame rate and preview status. */
+        DETECTING,
+
+        /** Switching the refresh rate for the current media. */
+        SWITCHING,
+
+        /** In the new refresh rate for the current media. */
+        SWITCHED,
+
+        /** Not running */
+        DESTROYED,
+    }
 
     @Override
     public void onCreate() {
         super.onCreate();
 
         Log.i(TAG, "Created");
+        state = State.IDLE;
 
         // Starting foreground mode to ensure the app process is not killed by the OS
         Notification serviceNotification = new NotificationCompat.Builder(this, Notifications.CHANNEL_SERVICE)
@@ -59,6 +80,8 @@ public class AutoRefreshRateService extends Service {
 
         resetSession();
 
+        state = State.DESTROYED;
+
         playbackMonitor.unsubscribe(mediaSessionChanged);
         refreshRateOverrider.ensureStopped();
         frameRateMonitor.unsubscribe(gotFrameRate);
@@ -75,21 +98,61 @@ public class AutoRefreshRateService extends Service {
         public void update() {
             MediaController newSession = playbackMonitor.getCurrentSession();
 
-            if (newSession == null || currentSession != null) {
-                Log.i(TAG, "Media session ended. Resetting.");
-                resetSession();
-            }
+            switch (state) {
+                case IDLE:
+                    if (currentSession != null)
+                        throw new IllegalStateException("In state " + State.IDLE.name() + " but already have a session");
 
-            if (newSession != null) {
-                Log.i(TAG, "Media session started. Waiting for frame rate to arrive.");
+                    startDetection(newSession);
 
-                currentSession = newSession;
-                previewDetector = new NetflixPreviewDetector(AutoRefreshRateService.this, newSession);
-                previewDetector.subscribe(previewStatusChanged);
-                isPossiblyPreview = previewDetector.isPossiblyPreview();
+                    break;
+                case DETECTING:
+                    if (currentSession == null)
+                        throw new IllegalStateException("In state " + State.DETECTING.name() + " but don't have a session");
+
+                    if (newSession == null) {
+                        Log.i(TAG, "Media session ended. Resetting.");
+                        resetSession();
+                    } else {
+                        Log.i(TAG, "Media session changed. Waiting for frame rate to arrive.");
+                        resetSession();
+                        startDetection(newSession);
+                    }
+
+                    break;
+                case SWITCHING:
+                    // Don't care about session changes here. That's the responsibility of the switcher class!
+                    currentSession = newSession;
+                    break;
+                case SWITCHED:
+                    if (newSession == null) {
+                        Log.i(TAG, "Session ended. Restoring default refresh rate.");
+                        refreshRateOverrider.updateRefreshRateForFrameRate(null);
+                        resetSession();
+                    } else {
+                        Log.i(TAG, "Session changed. Restoring default refresh rate. Restarting detection.");
+                        refreshRateOverrider.updateRefreshRateForFrameRate(null);
+                        resetSession();
+                        startDetection(newSession);
+                    }
+
+                    break;
+                case DESTROYED:
+                    throw new IllegalStateException("Received media session change while destroyed");
             }
         }
     };
+
+    private void startDetection(MediaController newSession) {
+        if (newSession == null)
+            throw new IllegalArgumentException("New session must not be null");
+
+        state = State.DETECTING;
+        currentSession = newSession;
+        previewDetector = new NetflixPreviewDetector(AutoRefreshRateService.this, newSession);
+        previewDetector.subscribe(previewStatusChanged);
+        isPossiblyPreview = previewDetector.isPossiblyPreview();
+    }
 
     private void resetSession() {
         frameRate = null;
@@ -103,7 +166,7 @@ public class AutoRefreshRateService extends Service {
             previewDetector = null;
         }
 
-        refreshRateOverrider.updateRefreshRateForFrameRate(null);
+        state = State.IDLE;
     }
 
     private final EventHandler gotFrameRate = new EventHandler() {
@@ -114,6 +177,7 @@ public class AutoRefreshRateService extends Service {
                 return;
             }
 
+            //noinspection ConstantConditions
             float newFrameRate = frameRateMonitor.getFrameRate();
             if (frameRate != null) {
                 Log.w(TAG, "Got frame rate " + newFrameRate + " FPS, but we already have frame rate " + frameRate + ". Ignoring.");
@@ -130,23 +194,67 @@ public class AutoRefreshRateService extends Service {
     private final EventHandler previewStatusChanged = new EventHandler() {
         @Override
         public void update() {
-            if (!previewDetector.isPossiblyPreview()) {
-                isPossiblyPreview = false;
-                previewDetector.unsubscribe(previewStatusChanged);
-                previewDetector = null;
-                somethingChanged();
+            if (state != State.DETECTING)
+                throw new IllegalStateException("Preview status changed, but we're not in " + State.DETECTING.name() + " state");
+
+            if (previewDetector.isPossiblyPreview()) {
+                // We currently don't care if the media session turns back into a preview. That's not a supported scenario yet. :)
+                return;
             }
 
-            // We currently don't care if the media session turns back into a preview. That's not a supported scenario yet. :)
+            isPossiblyPreview = false;
+            previewDetector.unsubscribe(previewStatusChanged);
+            previewDetector = null;
+            somethingChanged();
         }
     };
 
     private void somethingChanged() {
         if (frameRate != null && !isPossiblyPreview) {
             Log.i(TAG, "Got frame rate and normal playback. Switching refresh rate.");
-            // TODO: Launch refresh rate switching activity, then wait for media session to go away, then switch refresh rate, then switch back, then resume playback
+            rateSwitcher = new MediaRefreshRateSwitcher(this, playbackMonitor, refreshRateOverrider, frameRate);
+            rateSwitcher.subscribe(rateSwitchStateChanged);
         }
     }
+
+    private final EventHandler rateSwitchStateChanged = new EventHandler() {
+        @Override
+        public void update() {
+            if (state != State.SWITCHING)
+                throw new IllegalStateException("Got rate switch state change, but not in state " + State.SWITCHING.name());
+
+            switch (rateSwitcher.getState()) {
+                case NOT_STARTED:
+                    Log.i(TAG, "Refresh rate switching aborted. Resetting.");
+
+                    rateSwitcher.unsubscribe(rateSwitchStateChanged);
+                    rateSwitcher = null;
+
+                    state = State.IDLE;
+                    currentSession = null;
+
+                    if (playbackMonitor.getCurrentSession() != null)
+                        mediaSessionChanged.update();
+
+                    break;
+                case COMPLETE:
+                    Log.i(TAG, "Finished switching");
+
+                    rateSwitcher.unsubscribe(rateSwitchStateChanged);
+                    rateSwitcher = null;
+
+                    currentSession = playbackMonitor.getCurrentSession();
+                    if (currentSession == null)
+                        throw new IllegalStateException("Finished rate switching but we don't have a session");
+
+                    state = State.SWITCHED;
+                    break;
+                default:
+                    // Switching is still in progress, so we don't care
+                    break;
+            }
+        }
+    };
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
