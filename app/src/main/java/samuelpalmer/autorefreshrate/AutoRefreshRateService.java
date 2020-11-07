@@ -100,10 +100,19 @@ public class AutoRefreshRateService extends Service {
 
             switch (state) {
                 case IDLE:
-                    if (currentSession != null)
-                        throw new IllegalStateException("In state " + State.IDLE.name() + " but already have a session");
+                    if (newSession == null) {
+                        Log.i(TAG, "Session ended");
+                        resetSession();
+                        return;
+                    }
 
-                    startDetection(newSession);
+                    if (newSession.getPackageName().equals("com.netflix.ninja")) {
+                        Log.i(TAG, "Got media session. Starting detection.");
+                        startDetection(newSession);
+                    } else {
+                        Log.i(TAG, "Got session for unsupported package: " + newSession.getPackageName() + ". Ignoring.");
+                        currentSession = newSession;
+                    }
 
                     break;
                 case DETECTING:
@@ -114,7 +123,7 @@ public class AutoRefreshRateService extends Service {
                         Log.i(TAG, "Media session ended. Resetting.");
                         resetSession();
                     } else {
-                        Log.i(TAG, "Media session changed. Waiting for frame rate to arrive.");
+                        Log.i(TAG, "Media session changed. Restarting detection.");
                         resetSession();
                         startDetection(newSession);
                     }
@@ -204,6 +213,7 @@ public class AutoRefreshRateService extends Service {
                 return;
             }
 
+            Log.i(TAG, "Playback is not a preview");
             isPossiblyPreview = false;
             previewDetector.unsubscribe(previewStatusChanged);
             previewDetector = null;
