@@ -23,8 +23,12 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
 
     private static final String TAG = MediaRefreshRateSwitcher.class.getSimpleName();
 
-    /** How long to wait for the display to change refresh rates before going back to the media app and resuming playback */
-    private static final int REFRESH_SWITCH_DURATION_MILLIS = 10000;
+    /**
+     * How long to wait for the display to change refresh rates before going back to the media app
+     * and resuming playback. The exact time required depends on the user's Android TV device, AV
+     * receiver, and display, among other things.
+     */
+    private static final int REFRESH_SWITCH_DURATION_MILLIS = 7500;
 
     private final Context context;
     private final PlaybackMonitor playbackMonitor;
