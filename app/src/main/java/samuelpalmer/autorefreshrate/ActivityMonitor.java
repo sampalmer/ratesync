@@ -67,6 +67,9 @@ public class ActivityMonitor extends EventRegistrarAdaptor {
         // Not using ContextCompat.getSystemService since it returns null on API 21
         usageStatsManager = (UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
         permissionMonitor = new AppOpMonitor(context, AppOpsManager.OPSTR_GET_USAGE_STATS);
+
+        if (!hasPermission())
+            throw new RuntimeException("Missing usage permission");
     }
 
     /**
