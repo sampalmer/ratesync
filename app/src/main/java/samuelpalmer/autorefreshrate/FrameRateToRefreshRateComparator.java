@@ -26,7 +26,6 @@ public class FrameRateToRefreshRateComparator implements Comparator<Float> {
             return Boolean.compare(hasFrameDrops1, hasFrameDrops2);
         }
 
-        //noinspection ConstantConditions
         if (hasFrameDrops1 && hasFrameDrops2) {
             // If we must drop frames, then we'll at least pick the refresh rate that drops the least amount
             return Float.compare(frameDropsPerSecond1, frameDropsPerSecond2);
