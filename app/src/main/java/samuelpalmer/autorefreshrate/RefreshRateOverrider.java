@@ -28,7 +28,6 @@ import samuelpalmer.autorefreshrate.utilities.eventhandling.NullEventRegistrarAd
  * Requires the {@link android.Manifest.permission#SYSTEM_ALERT_WINDOW} permission.
  */
 @SuppressLint("ObsoleteSdkInt") // This can be removed once we lower the min SDK version
-@SuppressWarnings({"unused", "RedundantSuppression"})
 public class RefreshRateOverrider extends State {
 
     private static final String TAG = RefreshRateOverrider.class.getSimpleName();

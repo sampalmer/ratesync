@@ -17,7 +17,6 @@ import samuelpalmer.autorefreshrate.utilities.eventhandling.EventRegistrarAdapto
  * Monitors changes to a particular app op.
  * @see AppOpsManager
  */
-@SuppressWarnings({"unused", "RedundantSuppression"})
 @RequiresApi(api = Build.VERSION_CODES.KITKAT)
 public class AppOpMonitor extends EventRegistrarAdaptor {
 

@@ -18,7 +18,6 @@ class AdbLogcatReader extends LogcatReader {
 
     private AdbOutputReader adbOutputReader;
 
-    @SuppressWarnings({"unused", "RedundantSuppression"})
     @MainThread
     public AdbLogcatReader(Context context, Args args, LogcatReader.Listener listener) {
         super(listener);

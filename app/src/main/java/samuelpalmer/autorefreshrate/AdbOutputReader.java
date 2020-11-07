@@ -96,6 +96,7 @@ public class AdbOutputReader extends State {
         isRunning = false;
 
         // Interrupting the thread to break it out of its loop without waiting for the next response data payload
+        assert thread != null;
         thread.interrupt();
         try {
             // Waiting for the thread to finish to ensure we cleanly disconnect from ADB

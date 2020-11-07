@@ -4,7 +4,6 @@ package samuelpalmer.autorefreshrate.utilities.eventhandling;
  * An event that is triggered by listening to something else for events.
  * Basically adapts an external event into an {@link EventRegistrar}.
  */
-@SuppressWarnings({"unused", "RedundantSuppression"})
 public abstract class EventRegistrarAdaptor extends EventRegistrar {
 
     @Override

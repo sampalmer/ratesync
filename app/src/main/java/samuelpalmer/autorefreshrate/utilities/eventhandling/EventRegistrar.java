@@ -6,7 +6,6 @@ import java.util.Set;
 /**
  * Represents an event that can be listened to for callbacks.
  */
-@SuppressWarnings({"unused", "RedundantSuppression"})
 public abstract class EventRegistrar {
     private final Set<EventHandler> subscriptions = new HashSet<>();
 

@@ -24,7 +24,6 @@ import java.util.List;
 import samuelpalmer.autorefreshrate.testing.FieldConstants;
 import samuelpalmer.autorefreshrate.utilities.eventhandling.EventRegistrarAdaptor;
 
-@SuppressWarnings("unused")
 public class PlaybackMonitor extends EventRegistrarAdaptor {
 
     private static final String TAG = PlaybackMonitor.class.getSimpleName();

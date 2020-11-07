@@ -3,7 +3,6 @@ package samuelpalmer.autorefreshrate.utilities;
 /**
  * Provides common logic and a single convention for classes that can be "started" and "stopped".
  */
-@SuppressWarnings({"unused", "RedundantSuppression"})
 public abstract class State {
 
     private boolean started;
