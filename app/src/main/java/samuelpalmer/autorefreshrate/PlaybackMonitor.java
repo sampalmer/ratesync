@@ -22,6 +22,7 @@ import androidx.core.os.HandlerCompat;
 import java.util.List;
 
 import samuelpalmer.autorefreshrate.testing.FieldConstants;
+import samuelpalmer.autorefreshrate.utilities.ObjectExtensions;
 import samuelpalmer.autorefreshrate.utilities.eventhandling.EventRegistrarAdaptor;
 
 public class PlaybackMonitor extends EventRegistrarAdaptor {
@@ -70,9 +71,13 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
 
                     dump.append("{");
 
+                    dump.append("metadata=");
+
                     @Nullable MediaMetadata metadata = controller.getMetadata();
-                    if (metadata != null) {
-                        dump.append("metadata={");
+                    if (metadata == null) {
+                        dump.append("null");
+                    } else {
+                        dump.append("{");
 
                         MediaDescription mediaDescription = metadata.getDescription();
                         dump.append("description={");
@@ -103,15 +108,13 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
                         dump.append(mediaUri);
                         dump.append("}");
 
-                        dump.append("}, ");
+                        dump.append("}");
                     }
+                    dump.append(", ");
 
-                    Bundle extras = controller.getExtras();
-                    if (extras != null) {
-                        dump.append("extras=");
-                        dump.append(extras);
-                        dump.append(", ");
-                    }
+                    dump.append("extras=");
+                    dump.append(controller.getExtras());
+                    dump.append(", ");
 
                     long flags = controller.getFlags();
                     //noinspection deprecation
@@ -150,7 +153,12 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
 
                 // We only support one active session at this stage
                 MediaController newSession = controllers.isEmpty() ? null : controllers.get(0);
-                if (currentSession != newSession) {
+                MediaSession.Token currentSessionToken = currentSession == null ? null : currentSession.getSessionToken();
+                MediaSession.Token newSessionToken = newSession == null ? null : newSession.getSessionToken();
+
+                // Sometimes the MediaController instance changes but has the same token and
+                // corresponds to the same session, so won't report that as a change
+                if (!ObjectExtensions.areEqual(currentSessionToken, newSessionToken)) {
                     currentSession = newSession;
                     report();
                 }

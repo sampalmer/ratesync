@@ -212,6 +212,7 @@ public class AutoRefreshRateService extends Service {
     private void somethingChanged() {
         if (frameRate != null && !isPossiblyPreview) {
             Log.i(TAG, "Got frame rate and normal playback. Switching refresh rate.");
+            state = State.SWITCHING;
             rateSwitcher = new MediaRefreshRateSwitcher(this, playbackMonitor, refreshRateOverrider, frameRate);
             rateSwitcher.subscribe(rateSwitchStateChanged);
         }
@@ -221,7 +222,7 @@ public class AutoRefreshRateService extends Service {
         @Override
         public void update() {
             if (state != State.SWITCHING)
-                throw new IllegalStateException("Got rate switch state change, but not in state " + State.SWITCHING.name());
+                throw new IllegalStateException("Got rate switch state change, but in state " + state.name() + " instead of " + State.SWITCHING.name());
 
             switch (rateSwitcher.getState()) {
                 case NOT_STARTED:
