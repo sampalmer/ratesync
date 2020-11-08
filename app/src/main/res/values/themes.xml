@@ -1,4 +1,4 @@
 <resources>
 
-    <style name="Theme.AutoRefreshRate" parent="@style/Theme.Leanback" />
+    <style name="Theme.Ratesync" parent="@style/Theme.Leanback" />
 </resources>

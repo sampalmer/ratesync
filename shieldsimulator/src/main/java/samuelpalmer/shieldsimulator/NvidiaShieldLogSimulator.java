@@ -7,8 +7,8 @@ import android.util.Log;
 public class NvidiaShieldLogSimulator {
 
     // If you change these, make sure to also change them in the main app
-    private static final String ACTION_BROADCAST_LOG = "samuelpalmer.autorefreshrate.dev.action.LOG";
-    private static final String EXTRA_LOG_MESSAGE = "samuelpalmer.autorefreshrate.dev.extra.MESSAGE";
+    private static final String ACTION_BROADCAST_LOG = "samuelpalmer.ratesync.dev.action.LOG";
+    private static final String EXTRA_LOG_MESSAGE = "samuelpalmer.ratesync.dev.extra.MESSAGE";
 
     public static void setStartVideoFrameRate(Context context, FrameRate frameRate) {
         log(context, "NvOsDebugPrintf", "NVMEDIA: FrameRate = " + frameRate.nvidiaLogStartUp);
