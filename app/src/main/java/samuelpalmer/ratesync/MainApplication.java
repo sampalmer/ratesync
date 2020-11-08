@@ -14,6 +14,7 @@ public class MainApplication extends Application {
         Log.i(TAG, "Process created");
 
         Notifications.createServiceChannel(this);
+        ServiceController.ensureStarted(this);
     }
 
 }

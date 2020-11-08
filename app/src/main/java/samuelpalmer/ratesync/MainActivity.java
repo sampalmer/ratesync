@@ -1,26 +1,28 @@
 package samuelpalmer.ratesync;
 
 import android.app.Activity;
-import android.content.Intent;
 import android.os.Bundle;
-import android.widget.Button;
+import android.widget.TextView;
 
-import androidx.core.content.ContextCompat;
+import androidx.annotation.Nullable;
 
 public class MainActivity extends Activity {
 
     @Override
-    public void onCreate(Bundle savedInstanceState) {
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        Button startButton = findViewById(R.id.button_start);
-        Button stopButton = findViewById(R.id.button_stop);
+        TextView appStatusTextView = findViewById(R.id.app_status);
+        String appName = getString(R.string.app_name);
+        String appStatus = getString(R.string.app_status_on, appName);
+        appStatusTextView.setText(appStatus);
+    }
 
-        Intent service = new Intent(this, AutoRefreshRateService.class);
-
-        startButton.setOnClickListener(v -> ContextCompat.startForegroundService(this, service));
-        stopButton.setOnClickListener(v -> stopService(service));
+    @Override
+    protected void onStart() {
+        super.onStart();
+        ServiceController.ensureStarted(this);
     }
 
 }

@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">Ratesync</string>
-    <string name="start">Start</string>
-    <string name="stop">Stop</string>
+    <string name="app_status_on">%1$s is on</string>
     <string name="switching_refresh_rate">Switching refresh rate</string>
 </resources>
