@@ -1,8 +1,10 @@
 package samuelpalmer.ratesync;
 
 import android.app.Notification;
+import android.content.Intent;
 import android.media.session.MediaSession;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
@@ -15,9 +17,14 @@ public class NotificationListener extends NotificationListenerService {
 
     private static final String TAG = NotificationListener.class.getSimpleName();
 
+    public static Intent makeAcquirePermissionIntent() {
+        return new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS);
+    }
+
     @Override
     public void onListenerConnected() {
         super.onListenerConnected();
+
         Log.i(TAG, "Notification listener connected");
     }
 

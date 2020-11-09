@@ -2,4 +2,7 @@
     <string name="app_name">Ratesync</string>
     <string name="app_status_on">%1$s is on</string>
     <string name="switching_refresh_rate">Switching refresh rate</string>
+    <string name="enableUsageAccess"><![CDATA[Go to Special app access -> Usage access, and switch on %1$s]]></string>
+    <string name="enableDisplayOverOtherApps"><![CDATA[Go to Special app access -> Display over other apps, and switch on %1$s]]></string>
+    <string name="enableNotificationAccess"><![CDATA[Go to Special app access -> Notification access, and switch on %1$s]]></string>
 </resources>
