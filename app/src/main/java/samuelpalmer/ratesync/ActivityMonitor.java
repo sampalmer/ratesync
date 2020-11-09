@@ -7,14 +7,12 @@ import android.app.usage.UsageStatsManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
 import android.util.Log;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.os.HandlerCompat;
 
@@ -27,7 +25,6 @@ public class ActivityMonitor extends EventRegistrarAdaptor {
 
     private static final String TAG = ActivityMonitor.class.getSimpleName();
     private static final int POLL_INTERVAL_MILLIS = 500;
-    private static final Intent acquirePermissionIntent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
     private static final int ACTIVITY_IN_FOREGROUND;
 
     static {
@@ -39,22 +36,13 @@ public class ActivityMonitor extends EventRegistrarAdaptor {
     }
 
     @SuppressLint("ObsoleteSdkInt")
-    static boolean isSupported(Context context) {
+    public static boolean isSupported(Context context) {
         // The OS settings app doesn't include a UI to enable usage access until Android TV 8.1.0.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O_MR1)
-            return false;
-
-        PackageManager packageManager = context.getPackageManager();
-
-        // Some devices don't have the usage access settings screen or don't have an intent to go there.
-        // For example, Samsung Galaxy S5 SM-G900I running G900IZTU1BOA1 firmware has the screen but the intent doesn't work.
-        // So these users won't have any easy way to grant the permission and hence can't use this feature.
-        return packageManager.resolveActivity(acquirePermissionIntent, 0) != null;
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1;
     }
 
     private final Handler handler;
     private final UsageStatsManager usageStatsManager;
-    private final AppOpMonitor permissionMonitor;
 
     @Nullable
     private ComponentName lastActivity;
@@ -66,10 +54,6 @@ public class ActivityMonitor extends EventRegistrarAdaptor {
 
         // Not using ContextCompat.getSystemService since it returns null on API 21
         usageStatsManager = (UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
-        permissionMonitor = new AppOpMonitor(context, AppOpsManager.OPSTR_GET_USAGE_STATS);
-
-        if (!hasPermission())
-            throw new RuntimeException("Missing usage permission");
     }
 
     /**
@@ -81,6 +65,15 @@ public class ActivityMonitor extends EventRegistrarAdaptor {
             throw new IllegalStateException("Can't detect the activity when not started");
 
         return lastActivity;
+    }
+
+    public static Intent makeAcquirePermissionIntent() {
+        // The OS usage permission intent does not work as of Android 9.0. So instead, we need to direct the user to Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS.
+        return new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS);
+    }
+
+    public static AppOpMonitor makePermissionMonitor(Context context) {
+        return new AppOpMonitor(context, AppOpsManager.OPSTR_GET_USAGE_STATS);
     }
 
     private ComponentName poll() {
@@ -142,15 +135,6 @@ public class ActivityMonitor extends EventRegistrarAdaptor {
                 return lastActivity;
             }
         }
-    }
-
-    public boolean hasPermission() {
-        return permissionMonitor.hasPermission();
-    }
-
-    @NonNull
-    public EventRegistrarAdaptor onPermissionChange() {
-        return permissionMonitor;
     }
 
     @Override

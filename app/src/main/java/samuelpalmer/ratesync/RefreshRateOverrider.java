@@ -3,6 +3,7 @@ package samuelpalmer.ratesync;
 import android.annotation.SuppressLint;
 import android.app.AppOpsManager;
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.PixelFormat;
 import android.os.Build;
 import android.provider.Settings;
@@ -20,8 +21,6 @@ import java.util.List;
 import samuelpalmer.ratesync.utilities.AppOpMonitor;
 import samuelpalmer.ratesync.utilities.ObjectExtensions;
 import samuelpalmer.ratesync.utilities.State;
-import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrar;
-import samuelpalmer.ratesync.utilities.eventhandling.NullEventRegistrarAdaptor;
 
 /**
  * Suggests to the OS to change the display refresh rate.
@@ -44,15 +43,13 @@ public class RefreshRateOverrider extends State {
         layout = generateLayout();
     }
 
-    public static boolean hasPermissionToStart(Context context) {
-        return Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context);
+    public static Intent makeAcquirePermissionIntent() {
+        // The OS overlay permission intent does not work as of Android 9.0. So instead, we need to direct the user to Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS.
+        return new Intent(Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS);
     }
 
-    public static EventRegistrar makePermissionMonitor(Context context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M)
-            return new AppOpMonitor(context, AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW);
-        else
-            return new NullEventRegistrarAdaptor();
+    public static AppOpMonitor makePermissionMonitor(Context context) {
+        return new AppOpMonitor(context, AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW);
     }
 
     @Override

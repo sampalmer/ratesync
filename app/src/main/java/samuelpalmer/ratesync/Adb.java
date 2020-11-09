@@ -41,6 +41,8 @@ public class Adb {
         return adbCrypto;
     }
 
+    // TODO: Permission stuff here (developer mode enabled, network debugging enabled, ADB client authorised)
+
     private static final AdbBase64 androidBase64 = data -> Base64.encodeToString(data, Base64.NO_WRAP);
 
     private Adb() {}
