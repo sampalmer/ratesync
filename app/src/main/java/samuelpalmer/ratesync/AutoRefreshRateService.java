@@ -189,6 +189,7 @@ public class AutoRefreshRateService extends Service {
                 return;
             }
 
+            //noinspection ConstantConditions
             float newFrameRate = frameRateMonitor.getFrameRate();
             if (frameRate != null) {
                 Log.w(TAG, "Got frame rate " + newFrameRate + " FPS, but we already have frame rate " + frameRate + ". Ignoring.");
