@@ -54,7 +54,7 @@ public class AutoRefreshRateService extends Service {
         super.onCreate();
 
         Log.i(TAG, "Created");
-        state = State.IDLE;
+//        state = State.IDLE;
 
         // Starting foreground mode to ensure the app process is not killed by the OS
         Notification serviceNotification = new NotificationCompat.Builder(this, Notifications.CHANNEL_SERVICE)
@@ -63,14 +63,14 @@ public class AutoRefreshRateService extends Service {
                 .build();
 
         startForeground(Notifications.ID_SERVICE, serviceNotification);
-
-        frameRateMonitor = new FrameRateMonitor(this);
-        refreshRateOverrider = new RefreshRateOverrider(this);
-        playbackMonitor = new PlaybackMonitor(this);
-
-        frameRateMonitor.subscribe(gotFrameRate);
-        refreshRateOverrider.ensureStarted();
-        playbackMonitor.subscribe(mediaSessionChanged);
+//
+//        frameRateMonitor = new FrameRateMonitor(this);
+//        refreshRateOverrider = new RefreshRateOverrider(this);
+//        playbackMonitor = new PlaybackMonitor(this);
+//
+//        frameRateMonitor.subscribe(gotFrameRate);
+//        refreshRateOverrider.ensureStarted();
+//        playbackMonitor.subscribe(mediaSessionChanged);
     }
 
     @Override
@@ -78,19 +78,19 @@ public class AutoRefreshRateService extends Service {
         super.onDestroy();
         Log.i(TAG, "Destroyed");
 
-        resetSession();
-
-        state = State.DESTROYED;
-
-        playbackMonitor.unsubscribe(mediaSessionChanged);
-        refreshRateOverrider.ensureStopped();
-        frameRateMonitor.unsubscribe(gotFrameRate);
-
-        playbackMonitor = null;
-        refreshRateOverrider = null;
-        frameRateMonitor = null;
-
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
+//        resetSession();
+//
+//        state = State.DESTROYED;
+//
+//        playbackMonitor.unsubscribe(mediaSessionChanged);
+//        refreshRateOverrider.ensureStopped();
+//        frameRateMonitor.unsubscribe(gotFrameRate);
+//
+//        playbackMonitor = null;
+//        refreshRateOverrider = null;
+//        frameRateMonitor = null;
+//
+//        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
     }
 
     private final EventHandler mediaSessionChanged = new EventHandler() {

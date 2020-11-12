@@ -1,4 +1,6 @@
 <resources>
 
     <style name="Theme.Ratesync" parent="@style/Theme.Leanback" />
+    <style name="Theme.Ratesync.LeanbackWizard" parent="Theme.Leanback.GuidedStep" />
+
 </resources>

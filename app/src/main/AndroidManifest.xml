@@ -63,6 +63,11 @@
             android:clearTaskOnLaunch="true"
             />
 
+        <activity
+            android:name=".permissionwizard.PermissionWizardActivity"
+            android:theme="@style/Theme.Ratesync.LeanbackWizard"
+            />
+
         <service android:name="samuelpalmer.ratesync.AutoRefreshRateService" />
 
         <service android:name="samuelpalmer.ratesync.NotificationListener"
