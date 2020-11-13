@@ -1,4 +1,4 @@
-package samuelpalmer.ratesync.permissionwizard;
+package samuelpalmer.ratesync.ui.permissionwizard;
 
 import android.app.Activity;
 import android.content.Context;

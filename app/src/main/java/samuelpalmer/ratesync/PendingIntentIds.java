@@ -2,6 +2,8 @@ package samuelpalmer.ratesync;
 
 import android.app.PendingIntent;
 
+import samuelpalmer.ratesync.ui.RefreshRateSwitcherActivity;
+
 public class PendingIntentIds {
 
     /** Automatic launch of {@link RefreshRateSwitcherActivity} from service */

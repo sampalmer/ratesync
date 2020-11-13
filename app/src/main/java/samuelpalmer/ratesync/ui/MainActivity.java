@@ -1,4 +1,4 @@
-package samuelpalmer.ratesync;
+package samuelpalmer.ratesync.ui;
 
 import android.content.Intent;
 import android.os.Bundle;
@@ -9,7 +9,10 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
-import samuelpalmer.ratesync.permissionwizard.PermissionWizardActivity;
+import samuelpalmer.ratesync.BuildConfig;
+import samuelpalmer.ratesync.R;
+import samuelpalmer.ratesync.ServiceController;
+import samuelpalmer.ratesync.ui.permissionwizard.PermissionWizardActivity;
 import samuelpalmer.ratesync.utilities.DeviceInfo;
 
 public class MainActivity extends FragmentActivity {

@@ -1,9 +1,11 @@
-package samuelpalmer.ratesync;
+package samuelpalmer.ratesync.ui;
 
 import android.app.Activity;
 import android.os.Bundle;
 
 import androidx.annotation.Nullable;
+
+import samuelpalmer.ratesync.R;
 
 public class RefreshRateSwitcherActivity extends Activity {
 

@@ -13,6 +13,7 @@ import android.util.Log;
 import androidx.core.os.HandlerCompat;
 
 import samuelpalmer.ratesync.testing.FieldConstants;
+import samuelpalmer.ratesync.ui.RefreshRateSwitcherActivity;
 import samuelpalmer.ratesync.utilities.eventhandling.EventHandler;
 import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrarAdaptor;
 

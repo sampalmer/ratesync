@@ -1,4 +1,4 @@
-package samuelpalmer.ratesync;
+package samuelpalmer.ratesync.ui;
 
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
@@ -6,6 +6,8 @@ import android.os.Bundle;
 import androidx.annotation.Nullable;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.leanback.app.ErrorSupportFragment;
+
+import samuelpalmer.ratesync.R;
 
 /**
  * Informs the user that this app won't work on their device because it's not an NVIDIA Shield TV
