@@ -18,10 +18,13 @@ import samuelpalmer.ratesync.utilities.ActivityUtils;
 import samuelpalmer.ratesync.utilities.eventhandling.EventHandler;
 import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrar;
 
- abstract class PermissionStepFragment extends GuidedStepSupportFragment {
+/**
+ * Template for a permission screen that has prompts the user to grant a single
+ * permission
+ */
+abstract class PermissionStepFragment extends GuidedStepSupportFragment {
 
     private static final long ACTION_ID_ALLOW = 1;
-    private static final long ACTION_ID_CANCEL = 2;
 
     private boolean canUpdateFragments = false;
     private boolean finishedOverlyingActivities = false;
@@ -114,11 +117,11 @@ import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrar;
         GuidedAction allowAction = new GuidedAction.Builder(requireContext())
                 .id(ACTION_ID_ALLOW)
                 .title(R.string.permission_action_allow)
+                .hasNext(true)
                 .build();
 
         GuidedAction cancelAction = new GuidedAction.Builder(requireContext())
-                .id(ACTION_ID_CANCEL)
-                .title(android.R.string.cancel)
+                .clickAction(GuidedAction.ACTION_ID_CANCEL)
                 .build();
 
         actions.add(allowAction);
@@ -132,7 +135,7 @@ import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrar;
         long id = action.getId();
         if (id == ACTION_ID_ALLOW) {
             promptForPermission();
-        } else if (id == ACTION_ID_CANCEL) {
+        } else if (id == GuidedAction.ACTION_ID_CANCEL) {
             finishGuidedStepSupportFragments();
         } else {
             throw new RuntimeException("Unknown action clicked: " + id + " - " + action.getTitle());

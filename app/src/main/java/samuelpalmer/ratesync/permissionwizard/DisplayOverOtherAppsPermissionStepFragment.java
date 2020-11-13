@@ -1,11 +1,11 @@
 package samuelpalmer.ratesync.permissionwizard;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.fragment.app.FragmentActivity;
 import androidx.leanback.app.GuidedStepSupportFragment;
 
 import samuelpalmer.ratesync.R;
@@ -52,7 +52,7 @@ public class DisplayOverOtherAppsPermissionStepFragment extends PermissionStepFr
     @Override
     protected void promptForPermission() {
         Intent intent = RefreshRateOverrider.makeAcquirePermissionIntent();
-        FragmentActivity activity = requireActivity();
+        Activity activity = requireActivity();
         activity.startActivity(intent);
 
         String instructions = getString(R.string.permission_display_over_other_apps_instructions, getString(R.string.app_name));
@@ -61,7 +61,7 @@ public class DisplayOverOtherAppsPermissionStepFragment extends PermissionStepFr
 
     @Override
     protected GuidedStepSupportFragment getNextStep() {
-        return null;
+        return new DebuggingPermissionStepFragment();
     }
 
 }

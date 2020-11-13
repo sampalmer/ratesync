@@ -1,11 +1,11 @@
 package samuelpalmer.ratesync.permissionwizard;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.fragment.app.FragmentActivity;
 import androidx.leanback.app.GuidedStepSupportFragment;
 
 import samuelpalmer.ratesync.ActivityMonitor;
@@ -52,7 +52,7 @@ public class UsagePermissionStepFragment extends PermissionStepFragment {
     @Override
     protected void promptForPermission() {
         Intent intent = ActivityMonitor.makeAcquirePermissionIntent();
-        FragmentActivity activity = requireActivity();
+        Activity activity = requireActivity();
         activity.startActivity(intent);
 
         String instructions = getString(R.string.permission_usage_instructions, getString(R.string.app_name));

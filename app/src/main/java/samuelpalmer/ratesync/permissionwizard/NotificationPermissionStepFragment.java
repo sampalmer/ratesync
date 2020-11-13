@@ -1,11 +1,11 @@
 package samuelpalmer.ratesync.permissionwizard;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.fragment.app.FragmentActivity;
 import androidx.leanback.app.GuidedStepSupportFragment;
 
 import samuelpalmer.ratesync.NotificationListener;
@@ -13,6 +13,9 @@ import samuelpalmer.ratesync.R;
 import samuelpalmer.ratesync.utilities.NotificationListenerEnabledStateMonitor;
 import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrar;
 
+/**
+ * Prompts the user to grant the special "Notification access" permission to this app
+ */
 public class NotificationPermissionStepFragment extends PermissionStepFragment {
 
     private NotificationListenerEnabledStateMonitor permissionMonitor;
@@ -52,7 +55,7 @@ public class NotificationPermissionStepFragment extends PermissionStepFragment {
     @Override
     protected void promptForPermission() {
         Intent intent = NotificationListener.makeAcquirePermissionIntent();
-        FragmentActivity activity = requireActivity();
+        Activity activity = requireActivity();
         activity.startActivity(intent);
 
         String instructions = getString(R.string.permission_notification_instructions, getString(R.string.app_name));
