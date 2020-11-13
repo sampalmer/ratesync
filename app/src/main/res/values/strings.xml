@@ -28,4 +28,7 @@
     <string name="permission_debugging_action_network">Enable Network debugging</string>
     <string name="permission_debugging_action_allow">Check access</string>
 
+    <string name="device_unsupported_explanation">"%1$s only works on NVIDIA Shield TV and won't work on your device"</string>
+    <string name="device_unsupported_close">Close</string>
+
 </resources>
