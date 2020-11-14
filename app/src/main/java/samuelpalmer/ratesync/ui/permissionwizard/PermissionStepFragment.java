@@ -121,6 +121,7 @@ abstract class PermissionStepFragment extends GuidedStepSupportFragment {
         GuidedAction allowAction = new GuidedAction.Builder(requireContext())
                 .id(ACTION_ID_ALLOW)
                 .title(R.string.permission_action_allow)
+                .description(getInstructions())
                 .hasNext(true)
                 .build();
 
