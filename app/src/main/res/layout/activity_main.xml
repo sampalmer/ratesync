@@ -51,7 +51,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/permission_action_allow"
-                />
+                >
+                <!-- This ensures the button has focus after the ADB permission dialog is dismissed -->
+                <requestFocus />
+            </Button>
 
         </LinearLayout>
 
