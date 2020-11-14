@@ -156,10 +156,15 @@ public class DebuggingPermissionStepFragment extends GuidedStepSupportFragment {
                     actionToSelect = networkDebuggingAction;
                 else if (developerOptionsAction.isEnabled())
                     actionToSelect = developerOptionsAction;
-                else
-                    actionToSelect = findActionById(GuidedAction.ACTION_ID_CANCEL);
+                else {
+                    // The user has just granted the last permission,
+                    // so we don't want to move the selection since
+                    // the dialog is about to close anyway
+                    actionToSelect = null;
+                }
 
-                setSelectedActionPosition(findActionPositionById(actionToSelect.getId()));
+                if (actionToSelect != null)
+                    setSelectedActionPosition(findActionPositionById(actionToSelect.getId()));
             }
 
             if (hasDeveloperOptions && hasNetworkDebugging && hasAllowDebugging && !movedToNextStep && canUpdateFragments) {
@@ -235,7 +240,7 @@ public class DebuggingPermissionStepFragment extends GuidedStepSupportFragment {
             Toast.makeText(activity, R.string.permission_debugging_instructions_network, Toast.LENGTH_LONG).show();
         } else if (id == ACTION_ID_ALLOW_DEBUGGING) {
             adbPermissionCheck.ensureStarted();
-            Toast.makeText(activity, "Select ", Toast.LENGTH_LONG).show();
+            Toast.makeText(activity, "Select Always allow from this computer", Toast.LENGTH_LONG).show();
         } else if (id == GuidedAction.ACTION_ID_CANCEL) {
             finishGuidedStepSupportFragments();
         }
