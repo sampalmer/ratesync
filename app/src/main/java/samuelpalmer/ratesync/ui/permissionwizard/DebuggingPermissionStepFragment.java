@@ -143,9 +143,23 @@ public class DebuggingPermissionStepFragment extends GuidedStepSupportFragment {
                 allowDebuggingAction.setEnabled(hasNetworkDebugging && !hasAllowDebugging);
                 allowDebuggingAction.setFocusable(hasNetworkDebugging && !hasAllowDebugging);
 
+                // Now that we've made some changes, we'd better let the fragment know so it can update
                 notifyActionChanged(findActionPositionById(ACTION_ID_DEVELOPER_OPTIONS));
                 notifyActionChanged(findActionPositionById(ACTION_ID_NETWORK_DEBUGGING));
                 notifyActionChanged(findActionPositionById(ACTION_ID_ALLOW_DEBUGGING));
+
+                // We might have disabled the selected action, so we need to set a new selection
+                GuidedAction actionToSelect;
+                if (allowDebuggingAction.isEnabled())
+                    actionToSelect = allowDebuggingAction;
+                else if (networkDebuggingAction.isEnabled())
+                    actionToSelect = networkDebuggingAction;
+                else if (developerOptionsAction.isEnabled())
+                    actionToSelect = developerOptionsAction;
+                else
+                    actionToSelect = findActionById(GuidedAction.ACTION_ID_CANCEL);
+
+                setSelectedActionPosition(findActionPositionById(actionToSelect.getId()));
             }
 
             if (hasDeveloperOptions && hasNetworkDebugging && hasAllowDebugging && !movedToNextStep && canUpdateFragments) {
