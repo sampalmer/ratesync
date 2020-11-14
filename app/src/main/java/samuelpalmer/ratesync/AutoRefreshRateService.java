@@ -54,7 +54,7 @@ public class AutoRefreshRateService extends Service {
         super.onCreate();
 
         Log.i(TAG, "Created");
-//        state = State.IDLE;
+        state = State.IDLE;
 
         // Starting foreground mode to ensure the app process is not killed by the OS
         Notification serviceNotification = new NotificationCompat.Builder(this, Notifications.CHANNEL_SERVICE)
