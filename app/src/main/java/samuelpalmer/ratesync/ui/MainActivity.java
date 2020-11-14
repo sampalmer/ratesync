@@ -1,15 +1,16 @@
 package samuelpalmer.ratesync.ui;
 
+import android.annotation.SuppressLint;
 import android.app.AppOpsManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.Switch;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -45,7 +46,9 @@ public class MainActivity extends FragmentActivity {
     private View statusSection;
     private View permissionsSection;
     private TextView appStatusTextView;
-    private SwitchCompat onOffSwitch;
+
+    @SuppressLint("UseSwitchCompatOrMaterialCode")
+    private Switch onOffSwitch;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -71,8 +74,7 @@ public class MainActivity extends FragmentActivity {
         Button allowPermissionsButton = findViewById(R.id.app_permissions_allow);
         allowPermissionsButton.setOnClickListener((v) -> startActivity(new Intent(this, PermissionWizardActivity.class)));
         onOffSwitch.setOnClickListener(v -> {
-            boolean isChecked = onOffSwitch.isChecked();
-            boolean targetEnabledState = !isChecked;
+            boolean targetEnabledState = onOffSwitch.isChecked();
             prefs
                     .edit()
                     .putBoolean(ApplicationSettings.KEY_ENABLED, targetEnabledState)
