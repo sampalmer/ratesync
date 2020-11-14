@@ -4,6 +4,7 @@
     <string name="app_status_on">%1$s is on</string>
     <string name="switching_refresh_rate">Switching refresh rate</string>
 
+    <string name="permission_needed">Permission needed</string>
     <string name="permission_title">Permissions</string>
     <string name="permission_action_allow">Allow</string>
 

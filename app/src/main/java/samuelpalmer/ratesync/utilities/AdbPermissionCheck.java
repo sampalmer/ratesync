@@ -3,6 +3,8 @@ package samuelpalmer.ratesync.utilities;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 import android.util.Log;
 
 import androidx.annotation.MainThread;
@@ -13,6 +15,7 @@ import com.tananaev.adblib.AdbConnection;
 import com.tananaev.adblib.AdbCrypto;
 
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.Socket;
 
 import samuelpalmer.ratesync.Adb;
@@ -60,7 +63,7 @@ public class AdbPermissionCheck extends State {
         gotResult = false;
         isPermanentlyAuthorised = false;
 
-        handler.postDelayed(timedOut, MAX_CONNECTION_TIME_MILLIS);
+        handler.postDelayed(connectionFailed, MAX_CONNECTION_TIME_MILLIS);
 
         thread = new Thread(this::attemptConnection);
         thread.start();
@@ -72,7 +75,7 @@ public class AdbPermissionCheck extends State {
         if (thread != null)
             stopThread();
 
-        handler.removeCallbacks(timedOut);
+        handler.removeCallbacks(connectionFailed);
         handler.removeCallbacks(connectionSuccessul);
     }
 
@@ -87,11 +90,27 @@ public class AdbPermissionCheck extends State {
 
             handler.post(connectionSuccessul);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            if (isConnectFailed(e)) {
+                // Network debugging is probably switched off
+                handler.post(connectionFailed);
+            } else
+                throw new RuntimeException(e);
         }
     }
 
-    private final Runnable timedOut = () -> setIsPermanentlyAuthorised(false);
+    private static boolean isConnectFailed(IOException e) {
+        if (!(e instanceof ConnectException))
+            return false;
+
+        Throwable cause = e.getCause();
+        if (!(cause instanceof ErrnoException))
+            return false;
+
+        ErrnoException errnoException = (ErrnoException) cause;
+        return errnoException.errno == OsConstants.ECONNREFUSED;
+    }
+
+    private final Runnable connectionFailed = () -> setIsPermanentlyAuthorised(false);
     private final Runnable connectionSuccessul = () -> setIsPermanentlyAuthorised(true);
 
     @MainThread
