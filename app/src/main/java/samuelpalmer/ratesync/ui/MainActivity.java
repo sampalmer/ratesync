@@ -96,6 +96,10 @@ public class MainActivity extends FragmentActivity {
     protected void onStart() {
         super.onStart();
         ServiceController.ensureStarted(this);
+
+        // Ideally, we would kick off the permission check every time the activity is resumed,
+        // but the problem is this will cause ADB dialog spam since the dialog will take focus away
+        // from our activity and then return it when the dialog is closed
         adbPermissionCheck.ensureStarted();
     }
 
