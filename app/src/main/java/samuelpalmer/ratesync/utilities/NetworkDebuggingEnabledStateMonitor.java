@@ -38,7 +38,7 @@ public class NetworkDebuggingEnabledStateMonitor extends EventRegistrarAdaptor {
 
     @Override
     protected void subscribeToAdaptee() {
-        contentResolver.registerContentObserver(Settings.Secure.getUriFor(SETTING_NETWORK_DEBUGGING), false, observer);
+        contentResolver.registerContentObserver(Settings.Global.getUriFor(SETTING_NETWORK_DEBUGGING), false, observer);
     }
 
     @Override
@@ -64,7 +64,7 @@ public class NetworkDebuggingEnabledStateMonitor extends EventRegistrarAdaptor {
     };
 
     private boolean poll() {
-        int networkDebugging = Settings.Secure.getInt(contentResolver, SETTING_NETWORK_DEBUGGING, 0);
+        int networkDebugging = Settings.Global.getInt(contentResolver, SETTING_NETWORK_DEBUGGING, 0);
         return networkDebugging == 1;
     }
 
