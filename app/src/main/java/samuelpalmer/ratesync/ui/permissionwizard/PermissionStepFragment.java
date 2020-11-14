@@ -1,7 +1,10 @@
 package samuelpalmer.ratesync.ui.permissionwizard;
 
+import android.app.Activity;
 import android.content.Context;
+import android.content.Intent;
 import android.os.Bundle;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
@@ -43,7 +46,8 @@ abstract class PermissionStepFragment extends GuidedStepSupportFragment {
     @StringRes protected abstract int getExplanationResourceId();
     protected abstract EventRegistrar onPermissionChanged();
     protected abstract boolean hasPermission();
-    protected abstract void promptForPermission();
+    protected abstract Intent getPromptIntent();
+    protected abstract CharSequence getInstructions();
     protected abstract GuidedStepSupportFragment getNextStep();
 
     @Override
@@ -134,7 +138,12 @@ abstract class PermissionStepFragment extends GuidedStepSupportFragment {
 
         long id = action.getId();
         if (id == ACTION_ID_ALLOW) {
-            promptForPermission();
+            Intent intent = getPromptIntent();
+            Activity activity = requireActivity();
+            activity.startActivity(intent);
+
+            CharSequence instructions = getInstructions();
+            Toast.makeText(activity, instructions, Toast.LENGTH_LONG).show();
         } else if (id == GuidedAction.ACTION_ID_CANCEL) {
             finishGuidedStepSupportFragments();
         } else {

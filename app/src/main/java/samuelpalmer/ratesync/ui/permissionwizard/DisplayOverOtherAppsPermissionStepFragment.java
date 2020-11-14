@@ -1,9 +1,7 @@
 package samuelpalmer.ratesync.ui.permissionwizard;
 
-import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.leanback.app.GuidedStepSupportFragment;
@@ -50,13 +48,13 @@ public class DisplayOverOtherAppsPermissionStepFragment extends PermissionStepFr
     }
 
     @Override
-    protected void promptForPermission() {
-        Intent intent = RefreshRateOverrider.makeAcquirePermissionIntent();
-        Activity activity = requireActivity();
-        activity.startActivity(intent);
+    protected Intent getPromptIntent() {
+        return RefreshRateOverrider.makeAcquirePermissionIntent();
+    }
 
-        String instructions = getString(R.string.permission_display_over_other_apps_instructions, getString(R.string.app_name));
-        Toast.makeText(activity, instructions, Toast.LENGTH_LONG).show();
+    @Override
+    protected CharSequence getInstructions() {
+        return getString(R.string.permission_display_over_other_apps_instructions, getString(R.string.app_name));
     }
 
     @Override
