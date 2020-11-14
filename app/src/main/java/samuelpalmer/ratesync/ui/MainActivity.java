@@ -2,12 +2,14 @@ package samuelpalmer.ratesync.ui;
 
 import android.app.AppOpsManager;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.SwitchCompat;
 import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
@@ -16,6 +18,8 @@ import samuelpalmer.ratesync.BuildConfig;
 import samuelpalmer.ratesync.NotificationListener;
 import samuelpalmer.ratesync.R;
 import samuelpalmer.ratesync.ServiceController;
+import samuelpalmer.ratesync.settings.AppSettingMonitor;
+import samuelpalmer.ratesync.settings.ApplicationSettings;
 import samuelpalmer.ratesync.ui.permissionwizard.PermissionWizardActivity;
 import samuelpalmer.ratesync.utilities.AdbPermissionCheck;
 import samuelpalmer.ratesync.utilities.AppOpMonitor;
@@ -29,6 +33,8 @@ public class MainActivity extends FragmentActivity {
 
     private static final String FRAGMENT_DEVICE_UNSUPPORTED = "device_unsupported";
 
+    private SharedPreferences prefs;
+    private AppSettingMonitor serviceSettingListener;
     private AppOpMonitor usageOpMonitor;
     private NotificationListenerEnabledStateMonitor notificationListenerEnabledStateMonitor;
     private AppOpMonitor displayOverOtherAppsMonitor;
@@ -36,14 +42,18 @@ public class MainActivity extends FragmentActivity {
     private NetworkDebuggingEnabledStateMonitor networkDebuggingEnabledStateMonitor;
     private AdbPermissionCheck adbPermissionCheck;
 
-    private TextView appStatusTextView;
+    private View statusSection;
     private View permissionsSection;
+    private TextView appStatusTextView;
+    private SwitchCompat onOffSwitch;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        prefs = ApplicationSettings.getSharedPreferences(this);
+        serviceSettingListener = new AppSettingMonitor(this, ApplicationSettings.KEY_IS_ON);
         usageOpMonitor = new AppOpMonitor(this, AppOpsManager.OPSTR_GET_USAGE_STATS);
         notificationListenerEnabledStateMonitor = new NotificationListenerEnabledStateMonitor(this, NotificationListener.class);
         displayOverOtherAppsMonitor = new AppOpMonitor(this, AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW);
@@ -52,15 +62,22 @@ public class MainActivity extends FragmentActivity {
         adbPermissionCheck = new AdbPermissionCheck(this);
         adbPermissionCheck.onResult.subscribe(gotPermissionStatus);
 
+        statusSection = findViewById(R.id.app_section_status);
+        permissionsSection = findViewById(R.id.app_section_permissions);
+
         appStatusTextView = findViewById(R.id.app_status);
-        permissionsSection = findViewById(R.id.app_permissions);
+        onOffSwitch = findViewById(R.id.on_off_switch);
+
         Button allowPermissionsButton = findViewById(R.id.app_permissions_allow);
-
-        String appName = getString(R.string.app_name);
-        String appStatus = getString(R.string.app_status_on, appName);
-        appStatusTextView.setText(appStatus);
-
         allowPermissionsButton.setOnClickListener((v) -> startActivity(new Intent(this, PermissionWizardActivity.class)));
+        onOffSwitch.setOnClickListener(v -> {
+            boolean isChecked = onOffSwitch.isChecked();
+            boolean targetOnState = !isChecked;
+            prefs
+                    .edit()
+                    .putBoolean(ApplicationSettings.KEY_IS_ON, targetOnState)
+                    .apply();
+        });
 
         boolean isSupportedDevice = DeviceInfo.isNvidiaShieldTv() || BuildConfig.DEBUG && DeviceInfo.isEmulator();
         if (!isSupportedDevice) {
@@ -80,6 +97,10 @@ public class MainActivity extends FragmentActivity {
     protected void onDestroy() {
         super.onDestroy();
 
+        appStatusTextView = null;
+        permissionsSection = null;
+        statusSection = null;
+
         adbPermissionCheck.onResult.unsubscribe(gotPermissionStatus);
         adbPermissionCheck = null;
         networkDebuggingEnabledStateMonitor = null;
@@ -87,25 +108,33 @@ public class MainActivity extends FragmentActivity {
         displayOverOtherAppsMonitor = null;
         notificationListenerEnabledStateMonitor = null;
         usageOpMonitor = null;
-
-        permissionsSection = null;
-        appStatusTextView = null;
+        serviceSettingListener = null;
+        prefs = null;
     }
 
     @Override
     protected void onStart() {
         super.onStart();
-        ServiceController.ensureStarted(this);
+
+        // This activity has just become visible, so we'll ensure the service is running if needed
+        // in case it was killed by a crash or the user
+        ServiceController.syncServiceState(this);
 
         // Ideally, we would kick off the permission check every time the activity is resumed,
         // but the problem is this will cause ADB dialog spam since the dialog will take focus away
         // from our activity and then return it when the dialog is closed
         adbPermissionCheck.ensureStarted();
+
+        // Listening for changes to the service setting in case it changes from outside the app, eg.
+        // from a crash or revoked permission
+        serviceSettingListener.subscribe(serviceSettingChanged);
+        syncServiceSettingToUi();
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        serviceSettingListener.unsubscribe(serviceSettingChanged);
         adbPermissionCheck.ensureStopped();
     }
 
@@ -123,9 +152,20 @@ public class MainActivity extends FragmentActivity {
                     && networkDebuggingEnabledStateMonitor.isEnabled()
                     && hasAdbPermission;
 
-            appStatusTextView.setVisibility(hasAllPermissions ? View.VISIBLE : View.GONE);
+            statusSection.setVisibility(hasAllPermissions ? View.VISIBLE : View.GONE);
             permissionsSection.setVisibility(hasAllPermissions ? View.GONE : View.VISIBLE);
         }
     };
+
+    private final EventHandler serviceSettingChanged = this::syncServiceSettingToUi;
+
+    private void syncServiceSettingToUi() {
+        boolean isOn = prefs.getBoolean(ApplicationSettings.KEY_IS_ON, false);
+
+        String appName = getString(R.string.app_name);
+        String appStatus = getString(isOn ? R.string.app_status_on : R.string.app_status_off, appName);
+        appStatusTextView.setText(appStatus);
+        onOffSwitch.setChecked(isOn);
+    }
 
 }

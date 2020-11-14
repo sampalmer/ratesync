@@ -6,7 +6,8 @@ import android.content.Intent;
 import android.util.Log;
 
 /**
- * Automatically starts the main service after this app is upgraded or the device is started up
+ * Starts the application process after this app is upgraded or the device is started up. This is
+ * needed to ensure the service restarts after an upgrade or device reboot.
  */
 public class StartServiceReceiver extends BroadcastReceiver {
 
@@ -20,7 +21,8 @@ public class StartServiceReceiver extends BroadcastReceiver {
             return;
         }
 
-        ServiceController.ensureStarted(context);
+        Log.i(TAG, "Received intent " + action);
+        // No need to do anything since our process's start-up logic will have already updated the service running state
     }
 
 }

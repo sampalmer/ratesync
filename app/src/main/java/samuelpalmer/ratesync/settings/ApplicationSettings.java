@@ -24,4 +24,10 @@ public abstract class ApplicationSettings {
     /** Used for upgrading settings data when upgrading to a newer version of the app */
     public static final String KEY_APP_VERSION = "appVersion";
 
+    /**
+     * Whether the app is in "on" state. This setting is the source of truth about what the target
+     * service state is.
+     */
+    public static final String KEY_IS_ON = "isOn";
+
 }

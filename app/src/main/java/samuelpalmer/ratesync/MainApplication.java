@@ -9,6 +9,8 @@ public class MainApplication extends Application {
 
     private static final String TAG = MainApplication.class.getSimpleName();
 
+    private SettingsServiceSync settingsServiceSync;
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -17,7 +19,19 @@ public class MainApplication extends Application {
 
         Upgrader.upgradeAppSettings(this);
         Notifications.createServiceChannel(this);
-        ServiceController.ensureStarted(this);
+
+        // Our process is just starting up, so we'll ensure the service is running if needed in
+        // case it was killed by a device restart, app upgrade, crash, or the user
+        settingsServiceSync = new SettingsServiceSync(this);
+        settingsServiceSync.ensureStarted();
+    }
+
+    @Override
+    public void onTerminate() {
+        super.onTerminate();
+
+        settingsServiceSync.ensureStopped();
+        settingsServiceSync = null;
     }
 
 }
