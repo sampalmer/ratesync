@@ -275,6 +275,12 @@ public class AutoRefreshRateService extends Service {
         return super.onStartCommand(intent, flags, startId);
     }
 
+    @Override
+    public void onLowMemory() {
+        super.onLowMemory();
+        Log.w(TAG, "Device memory is low. Process might be killed.");
+    }
+
     @Nullable
     @Override
     public IBinder onBind(Intent intent) {
