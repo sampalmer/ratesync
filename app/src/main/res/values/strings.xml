@@ -10,15 +10,15 @@
 
     <string name="permission_usage_title">Usage access</string>
     <string name="permission_usage_explanation">To see which video app is open, %1$s needs Usage access</string>
-    <string name="permission_usage_instructions">Go to Special app access -> Usage access, and switch on %1$s</string>
+    <string name="permission_usage_instructions">Go to Special app access, Usage access, and switch on %1$s</string>
 
     <string name="permission_notification_title">Notification access</string>
     <string name="permission_notification_explanation">"To control playback, %1$s needs Notification access"</string>
-    <string name="permission_notification_instructions">Go to Special app access -> Notification access, and switch on %1$s</string>
+    <string name="permission_notification_instructions">Go to Special app access, Notification access, and switch on %1$s</string>
 
     <string name="permission_display_over_other_apps_title">Display over other apps</string>
     <string name="permission_display_over_other_apps_explanation">To control the refresh rate, %1$s needs access to display over other apps</string>
-    <string name="permission_display_over_other_apps_instructions">Go to Special app access -> Display over other apps, and switch on %1$s</string>
+    <string name="permission_display_over_other_apps_instructions">Go to Special app access, Display over other apps, and switch on %1$s</string>
 
     <string name="permission_debugging_title">Network debugging</string>
     <string name="permission_debugging_explanation">To see frame rate information and control playback, %1$s needs Network debugging access</string>
