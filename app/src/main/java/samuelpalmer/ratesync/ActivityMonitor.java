@@ -118,6 +118,9 @@ public class ActivityMonitor extends EventRegistrarAdaptor {
         }
         else {
             if (!gotEvents) {
+                // This could mean that the usage permission is missing. That will be taken care of
+                // at a higher level in the app code.
+
                 if (lastActivity != null) {
                     // Only logging this if we previously knew the activity.
                     // This is to prevent the log message from repeating every time this is polled.
