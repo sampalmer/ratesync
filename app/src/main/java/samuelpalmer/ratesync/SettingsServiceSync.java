@@ -1,11 +1,7 @@
 package samuelpalmer.ratesync;
 
 import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
 import android.util.Log;
-
-import androidx.core.content.ContextCompat;
 
 import samuelpalmer.ratesync.settings.AppSettingMonitor;
 import samuelpalmer.ratesync.settings.ApplicationSettings;
@@ -13,7 +9,7 @@ import samuelpalmer.ratesync.utilities.State;
 import samuelpalmer.ratesync.utilities.eventhandling.EventHandler;
 
 /**
- * Synchronises the {@link samuelpalmer.ratesync.settings.ApplicationSettings#KEY_IS_ON} setting
+ * Synchronises the {@link samuelpalmer.ratesync.settings.ApplicationSettings#KEY_ENABLED} setting
  * to the service running state. This allows us to indirectly control the service running state
  * by changing the setting, while also keeping track of the user's preferred running state, even
  * across device restarts etc.
@@ -26,7 +22,7 @@ public class SettingsServiceSync extends State {
     private final Context context;
 
     public SettingsServiceSync(Context context) {
-        appSettingMonitor = new AppSettingMonitor(context, ApplicationSettings.KEY_IS_ON);
+        appSettingMonitor = new AppSettingMonitor(context, ApplicationSettings.KEY_ENABLED);
         this.context = context;
     }
 

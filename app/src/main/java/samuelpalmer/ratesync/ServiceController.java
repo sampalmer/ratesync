@@ -17,14 +17,14 @@ public class ServiceController {
     private static final String TAG = ServiceController.class.getSimpleName();
 
     /**
-     * Updates the service state to match the state in {@link ApplicationSettings#KEY_IS_ON}
+     * Updates the service state to match the state in {@link ApplicationSettings#KEY_ENABLED}
      */
     public static void syncServiceState(Context context) {
         SharedPreferences prefs = ApplicationSettings.getSharedPreferences(context);
         Intent service = new Intent(context, AutoRefreshRateService.class);
-        boolean isOn = prefs.getBoolean(ApplicationSettings.KEY_IS_ON, false);
+        boolean isEnabled = prefs.getBoolean(ApplicationSettings.KEY_ENABLED, false);
 
-        if (isOn) {
+        if (isEnabled) {
             Log.i(TAG, "Starting service");
             ContextCompat.startForegroundService(context, service);
         } else {

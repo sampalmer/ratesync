@@ -53,7 +53,7 @@ public class MainActivity extends FragmentActivity {
         setContentView(R.layout.activity_main);
 
         prefs = ApplicationSettings.getSharedPreferences(this);
-        serviceSettingListener = new AppSettingMonitor(this, ApplicationSettings.KEY_IS_ON);
+        serviceSettingListener = new AppSettingMonitor(this, ApplicationSettings.KEY_ENABLED);
         usageOpMonitor = new AppOpMonitor(this, AppOpsManager.OPSTR_GET_USAGE_STATS);
         notificationListenerEnabledStateMonitor = new NotificationListenerEnabledStateMonitor(this, NotificationListener.class);
         displayOverOtherAppsMonitor = new AppOpMonitor(this, AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW);
@@ -72,10 +72,10 @@ public class MainActivity extends FragmentActivity {
         allowPermissionsButton.setOnClickListener((v) -> startActivity(new Intent(this, PermissionWizardActivity.class)));
         onOffSwitch.setOnClickListener(v -> {
             boolean isChecked = onOffSwitch.isChecked();
-            boolean targetOnState = !isChecked;
+            boolean targetEnabledState = !isChecked;
             prefs
                     .edit()
-                    .putBoolean(ApplicationSettings.KEY_IS_ON, targetOnState)
+                    .putBoolean(ApplicationSettings.KEY_ENABLED, targetEnabledState)
                     .apply();
         });
 
@@ -160,12 +160,12 @@ public class MainActivity extends FragmentActivity {
     private final EventHandler serviceSettingChanged = this::syncServiceSettingToUi;
 
     private void syncServiceSettingToUi() {
-        boolean isOn = prefs.getBoolean(ApplicationSettings.KEY_IS_ON, false);
+        boolean isEnabled = prefs.getBoolean(ApplicationSettings.KEY_ENABLED, false);
 
         String appName = getString(R.string.app_name);
-        String appStatus = getString(isOn ? R.string.app_status_on : R.string.app_status_off, appName);
+        String appStatus = getString(isEnabled ? R.string.app_status_on : R.string.app_status_off, appName);
         appStatusTextView.setText(appStatus);
-        onOffSwitch.setChecked(isOn);
+        onOffSwitch.setChecked(isEnabled);
     }
 
 }

@@ -28,6 +28,6 @@ public abstract class ApplicationSettings {
      * Whether the app is in "on" state. This setting is the source of truth about what the target
      * service state is.
      */
-    public static final String KEY_IS_ON = "isOn";
+    public static final String KEY_ENABLED = "isEnabled";
 
 }
