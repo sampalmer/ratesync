@@ -210,6 +210,7 @@ public class DebuggingPermissionStepFragment extends GuidedStepSupportFragment {
         GuidedAction allowDebuggingAction = new GuidedAction.Builder(requireContext())
                 .id(ACTION_ID_ALLOW_DEBUGGING)
                 .title(R.string.permission_debugging_action_allow)
+                .description(R.string.permission_debugging_instructions_allow)
                 .hasNext(true)
                 .build();
 
@@ -240,7 +241,6 @@ public class DebuggingPermissionStepFragment extends GuidedStepSupportFragment {
             Toast.makeText(activity, R.string.permission_debugging_instructions_network, Toast.LENGTH_LONG).show();
         } else if (id == ACTION_ID_ALLOW_DEBUGGING) {
             adbPermissionCheck.ensureStarted();
-            Toast.makeText(activity, "Select Always allow from this computer", Toast.LENGTH_LONG).show();
         } else if (id == GuidedAction.ACTION_ID_CANCEL) {
             finishGuidedStepSupportFragments();
         }
