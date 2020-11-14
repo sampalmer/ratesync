@@ -38,11 +38,11 @@
                 android:visibility="visible"
                 tools:text="Ratesync is on" />
 
-            <androidx.appcompat.widget.SwitchCompat
+            <Switch
                 android:id="@+id/on_off_switch"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                />
+                tools:ignore="UseSwitchCompatOrMaterialXml" />
 
         </LinearLayout>
 
@@ -65,11 +65,7 @@
                 android:id="@+id/app_permissions_allow"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="@string/permission_action_allow"
-                >
-                <!-- This ensures the button has focus after the ADB permission dialog is dismissed -->
-                <requestFocus />
-            </Button>
+                android:text="@string/permission_action_allow" />
 
         </LinearLayout>
 
