@@ -48,7 +48,15 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
 
     @Override
     protected void subscribeToAdaptee() {
-        mediaSessionManager.addOnActiveSessionsChangedListener(sessionsChangedListener, notificationListener, handler);
+        try {
+            mediaSessionManager.addOnActiveSessionsChangedListener(sessionsChangedListener, notificationListener, handler);
+        } catch (SecurityException e) {
+            // The notification listener is not enabled, so we won't be able to do anything. We'll
+            // just ignore the error and proceed since permissions are handled at a higher level in
+            // the app.
+            Log.w(TAG, "Notification listener is not enabled. Could not add media session listener.", e);
+        }
+
         currentSession = null;
     }
 
