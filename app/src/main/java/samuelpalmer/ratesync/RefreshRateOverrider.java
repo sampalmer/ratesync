@@ -115,7 +115,17 @@ public class RefreshRateOverrider extends State {
                 float actualRefreshRate = applyFrameRateToLayout(newFrameRateFps);
 
                 if (currentFrameRateFps == null) {
-                    windows.addView(view, layout);
+                    try {
+                        windows.addView(view, layout);
+                    } catch (WindowManager.BadTokenException e) {
+                        if (e.getMessage().contains("permission denied")) {
+                            // The user probably revoked the permission while the service was running.
+                            // We can ignore the error because it will be handled at a higher level
+                            // in the app.
+                            Log.w(TAG, "Missing permission to display over other apps. Ignoring.", e);
+                        } else
+                            throw e;
+                    }
                 } else {
                     windows.updateViewLayout(view, layout);
                 }
@@ -129,6 +139,7 @@ public class RefreshRateOverrider extends State {
 
     private float applyFrameRateToLayout(float frameRateFps) {
         // Checking the current display mode and available modes every time since both of these things could potentially have changed
+        //noinspection deprecation
         Display display = windows.getDefaultDisplay();
 
         if (Build.VERSION.SDK_INT >= 23) {
