@@ -1,7 +1,6 @@
 package samuelpalmer.ratesync.ui;
 
 import android.annotation.SuppressLint;
-import android.app.AppOpsManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Bundle;
@@ -15,19 +14,15 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 
+import samuelpalmer.ratesync.AllPermissionsMonitor;
 import samuelpalmer.ratesync.BuildConfig;
-import samuelpalmer.ratesync.NotificationListener;
 import samuelpalmer.ratesync.R;
 import samuelpalmer.ratesync.ServiceController;
 import samuelpalmer.ratesync.settings.AppSettingMonitor;
 import samuelpalmer.ratesync.settings.ApplicationSettings;
 import samuelpalmer.ratesync.ui.permissionwizard.PermissionWizardActivity;
 import samuelpalmer.ratesync.utilities.AdbPermissionCheck;
-import samuelpalmer.ratesync.utilities.AppOpMonitor;
-import samuelpalmer.ratesync.utilities.DeveloperOptionsEnabledStateMonitor;
 import samuelpalmer.ratesync.utilities.DeviceInfo;
-import samuelpalmer.ratesync.utilities.NetworkDebuggingEnabledStateMonitor;
-import samuelpalmer.ratesync.utilities.NotificationListenerEnabledStateMonitor;
 import samuelpalmer.ratesync.utilities.eventhandling.EventHandler;
 
 public class MainActivity extends FragmentActivity {
@@ -36,11 +31,7 @@ public class MainActivity extends FragmentActivity {
 
     private SharedPreferences prefs;
     private AppSettingMonitor serviceSettingListener;
-    private AppOpMonitor usageOpMonitor;
-    private NotificationListenerEnabledStateMonitor notificationListenerEnabledStateMonitor;
-    private AppOpMonitor displayOverOtherAppsMonitor;
-    private DeveloperOptionsEnabledStateMonitor developerOptionsEnabledStateMonitor;
-    private NetworkDebuggingEnabledStateMonitor networkDebuggingEnabledStateMonitor;
+    private AllPermissionsMonitor allPermissionsMonitor;
     private AdbPermissionCheck adbPermissionCheck;
 
     private View statusSection;
@@ -57,11 +48,7 @@ public class MainActivity extends FragmentActivity {
 
         prefs = ApplicationSettings.getSharedPreferences(this);
         serviceSettingListener = new AppSettingMonitor(this, ApplicationSettings.KEY_ENABLED);
-        usageOpMonitor = new AppOpMonitor(this, AppOpsManager.OPSTR_GET_USAGE_STATS);
-        notificationListenerEnabledStateMonitor = new NotificationListenerEnabledStateMonitor(this, NotificationListener.class);
-        displayOverOtherAppsMonitor = new AppOpMonitor(this, AppOpsManager.OPSTR_SYSTEM_ALERT_WINDOW);
-        developerOptionsEnabledStateMonitor = new DeveloperOptionsEnabledStateMonitor(this);
-        networkDebuggingEnabledStateMonitor = new NetworkDebuggingEnabledStateMonitor(this);
+        allPermissionsMonitor = new AllPermissionsMonitor(this);
         adbPermissionCheck = new AdbPermissionCheck(this);
         adbPermissionCheck.onResult.subscribe(gotPermissionStatus);
 
@@ -105,11 +92,7 @@ public class MainActivity extends FragmentActivity {
 
         adbPermissionCheck.onResult.unsubscribe(gotPermissionStatus);
         adbPermissionCheck = null;
-        networkDebuggingEnabledStateMonitor = null;
-        developerOptionsEnabledStateMonitor = null;
-        displayOverOtherAppsMonitor = null;
-        notificationListenerEnabledStateMonitor = null;
-        usageOpMonitor = null;
+        allPermissionsMonitor = null;
         serviceSettingListener = null;
         prefs = null;
     }
@@ -146,13 +129,7 @@ public class MainActivity extends FragmentActivity {
             boolean hasAdbPermission = adbPermissionCheck.isPermanentlyAuthorised();
             adbPermissionCheck.ensureStopped();
 
-            boolean hasAllPermissions =
-                    usageOpMonitor.hasPermission()
-                    && notificationListenerEnabledStateMonitor.isEnabled()
-                    && displayOverOtherAppsMonitor.hasPermission()
-                    && developerOptionsEnabledStateMonitor.isEnabled()
-                    && networkDebuggingEnabledStateMonitor.isEnabled()
-                    && hasAdbPermission;
+            boolean hasAllPermissions = allPermissionsMonitor.hasPermissions() && hasAdbPermission;
 
             statusSection.setVisibility(hasAllPermissions ? View.VISIBLE : View.GONE);
             permissionsSection.setVisibility(hasAllPermissions ? View.GONE : View.VISIBLE);
