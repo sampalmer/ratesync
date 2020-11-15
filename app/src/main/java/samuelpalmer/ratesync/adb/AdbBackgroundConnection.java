@@ -1,6 +1,7 @@
 package samuelpalmer.ratesync.adb;
 
 import android.content.Context;
+import android.net.TrafficStats;
 import android.os.Handler;
 import android.os.Looper;
 import android.system.ErrnoException;
@@ -194,6 +195,8 @@ public class AdbBackgroundConnection extends State {
     private void monitorLogStream(AdbCrypto crypto, ConnectionCallbacks connectionCallbacks) {
         // Connect to ADB server
         try (Socket socket = new Socket()) {
+            // Setting tag to fix android.os.strictmode.UntaggedSocketViolation
+            TrafficStats.setThreadStatsTag((int) Thread.currentThread().getId());
             socket.connect(new InetSocketAddress("localhost", 5555), TIMEOUT_SOCKET_CONNECTION_MILLIS);
 
             try (AdbConnection connection = AdbConnection.create(socket, crypto)) {
