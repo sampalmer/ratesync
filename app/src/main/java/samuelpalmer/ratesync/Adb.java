@@ -48,7 +48,7 @@ public class Adb {
      * Determines whether the given exception is a "Connection refused" error. This typically means
      * network debugging is disabled on the target device.
      */
-    public static boolean isConnectionRefused(IOException e) {
+    public static boolean isConnectionRefused(Exception e) {
         if (!(e instanceof ConnectException))
             return false;
 

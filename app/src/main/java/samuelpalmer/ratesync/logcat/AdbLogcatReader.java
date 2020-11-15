@@ -23,7 +23,17 @@ class AdbLogcatReader extends LogcatReader {
         super(listener);
 
         String formattedArgs = formatArgs(args);
-        adbOutputReader = new AdbOutputReader(context, "logcat" + formattedArgs, listener::onLogLine);
+        adbOutputReader = new AdbOutputReader(context, "logcat" + formattedArgs, new AdbOutputReader.Listener() {
+            @Override
+            public void onLine(String line) {
+                listener.onLogLine(line);
+            }
+
+            @Override
+            public void onPermanentAuthMissing() {
+                // TODO: Implement this!
+            }
+        });
         adbOutputReader.ensureStarted();
     }
 

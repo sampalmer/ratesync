@@ -6,16 +6,11 @@ import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.MainThread;
-import androidx.annotation.WorkerThread;
 import androidx.core.os.HandlerCompat;
 
 import com.tananaev.adblib.AdbConnection;
-import com.tananaev.adblib.AdbCrypto;
 
-import java.io.IOException;
-import java.net.Socket;
-
-import samuelpalmer.ratesync.Adb;
+import samuelpalmer.ratesync.AdbBackgroundConnection;
 import samuelpalmer.ratesync.utilities.eventhandling.UpdatingEventRegistrar;
 
 /**
@@ -29,21 +24,19 @@ import samuelpalmer.ratesync.utilities.eventhandling.UpdatingEventRegistrar;
 public class AdbPermissionCheck extends State {
 
     private static final String TAG = AdbPermissionCheck.class.getSimpleName();
-    private static final int MAX_CONNECTION_TIME_MILLIS = 100;
 
     public final UpdatingEventRegistrar onResult = new UpdatingEventRegistrar();
 
-    private final AdbCrypto crypto;
     private final Handler handler;
+    private final AdbBackgroundConnection adb;
 
-    private Thread thread;
     private boolean gotResult;
     private boolean isPermanentlyAuthorised;
 
     @MainThread
     public AdbPermissionCheck(Context context) {
-        crypto = Adb.getAdbCrypto(context);
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
+        adb = new AdbBackgroundConnection(context, connectionCallbacks);
     }
 
     /** Whether the user has granted ADB permission with the "Always allow from this computer" box checked */
@@ -59,44 +52,42 @@ public class AdbPermissionCheck extends State {
     protected void start() {
         gotResult = false;
         isPermanentlyAuthorised = false;
-
-        handler.postDelayed(connectionFailed, MAX_CONNECTION_TIME_MILLIS);
-
-        thread = new Thread(this::attemptConnection);
-        thread.start();
+        adb.ensureStarted();
     }
 
     @MainThread
     @Override
     protected void stop() {
-        if (thread != null)
-            stopThread();
-
-        handler.removeCallbacks(connectionFailed);
+        adb.ensureStopped();
         handler.removeCallbacks(connectionSuccessul);
     }
 
-    @WorkerThread
-    private void attemptConnection() {
-        try (Socket socket = new Socket("localhost", 5555)) {
-            try (AdbConnection connection = AdbConnection.create(socket, crypto)) {
-                connection.connect();
-            } catch (InterruptedException e) {
-                Log.d(TAG, "Interrupted. Aborting connection attempt.", e);
-            }
-
+    @SuppressWarnings("FieldCanBeLocal")
+    private final AdbBackgroundConnection.ConnectionCallbacks connectionCallbacks = new AdbBackgroundConnection.ConnectionCallbacks() {
+        @Override
+        public void onConnected(AdbConnection connection, AdbBackgroundConnection.RunningFlag runningFlag) {
             handler.post(connectionSuccessul);
-        } catch (IOException e) {
-            if (Adb.isConnectionRefused(e)) {
-                // Network debugging is probably switched off
-                handler.post(connectionFailed);
-            } else
-                throw new RuntimeException(e);
         }
-    }
 
-    private final Runnable connectionFailed = () -> setIsPermanentlyAuthorised(false);
-    private final Runnable connectionSuccessul = () -> setIsPermanentlyAuthorised(true);
+        @Override
+        public void onPermanentAuthMissing() {
+            setIsPermanentlyAuthorised(false);
+        }
+
+        @Override
+        public void onNetworkDebuggingDisabled() {
+            setIsPermanentlyAuthorised(false);
+        }
+    };
+
+    @SuppressWarnings("Convert2Lambda")
+    private final Runnable connectionSuccessul = new Runnable() {
+        @MainThread
+        @Override
+        public void run() {
+            setIsPermanentlyAuthorised(true);
+        }
+    };
 
     @MainThread
     private void setIsPermanentlyAuthorised(boolean result) {
@@ -110,26 +101,9 @@ public class AdbPermissionCheck extends State {
             return;
         }
 
-        stopThread();
-        
         isPermanentlyAuthorised = result;
         gotResult = true;
         onResult.report();
-    }
-
-    private void stopThread() {
-        if (thread == null)
-            throw new IllegalStateException("Thread is already stopped");
-
-        thread.interrupt();
-
-        try {
-            thread.join();
-        } catch (InterruptedException e) {
-            Log.w(TAG, "Interrupted while waiting for thread to finish", e);
-        }
-
-        thread = null;
     }
 
 }
