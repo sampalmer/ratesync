@@ -3,6 +3,8 @@ package samuelpalmer.ratesync;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.system.ErrnoException;
+import android.system.OsConstants;
 import android.util.Log;
 
 import androidx.annotation.MainThread;
@@ -14,6 +16,7 @@ import com.tananaev.adblib.AdbConnection;
 import com.tananaev.adblib.AdbCrypto;
 
 import java.io.IOException;
+import java.net.ConnectException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.util.concurrent.CountDownLatch;
@@ -97,7 +100,7 @@ public class AdbBackgroundConnection extends State {
     public AdbBackgroundConnection(Context context, ConnectionCallbacks connectionCallbacks) {
         this.connectionCallbacks = connectionCallbacks;
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
-        adbCrypto = Adb.getAdbCrypto(context);
+        adbCrypto = AdbCryptoStore.getAdbCrypto(context);
     }
 
     @MainThread
@@ -216,7 +219,7 @@ public class AdbBackgroundConnection extends State {
                 finishedListenerCall = true;
             }
         } catch (IOException e) {
-            if (Adb.isConnectionRefused(e)) {
+            if (isConnectionRefused(e)) {
                 // Network debugging is probably switched off
                 handler.post(connectionRefused);
             } else
@@ -257,5 +260,21 @@ public class AdbBackgroundConnection extends State {
             connectionCallbacks.onNetworkDebuggingDisabled();
         }
     };
+
+    /**
+     * Determines whether the given exception is a "Connection refused" error. This typically means
+     * network debugging is disabled on the target device.
+     */
+    private static boolean isConnectionRefused(Exception e) {
+        if (!(e instanceof ConnectException))
+            return false;
+
+        Throwable cause = e.getCause();
+        if (!(cause instanceof ErrnoException))
+            return false;
+
+        ErrnoException errnoException = (ErrnoException) cause;
+        return errnoException.errno == OsConstants.ECONNREFUSED;
+    }
 
 }

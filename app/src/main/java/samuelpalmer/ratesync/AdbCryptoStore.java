@@ -1,8 +1,6 @@
 package samuelpalmer.ratesync;
 
 import android.content.Context;
-import android.system.ErrnoException;
-import android.system.OsConstants;
 import android.util.Base64;
 
 import androidx.annotation.Nullable;
@@ -12,11 +10,10 @@ import com.tananaev.adblib.AdbCrypto;
 
 import java.io.File;
 import java.io.IOException;
-import java.net.ConnectException;
 import java.security.NoSuchAlgorithmException;
 import java.security.spec.InvalidKeySpecException;
 
-public class Adb {
+public class AdbCryptoStore {
 
     @Nullable
     private static AdbCrypto adbCrypto;
@@ -44,24 +41,8 @@ public class Adb {
         return adbCrypto;
     }
 
-    /**
-     * Determines whether the given exception is a "Connection refused" error. This typically means
-     * network debugging is disabled on the target device.
-     */
-    public static boolean isConnectionRefused(Exception e) {
-        if (!(e instanceof ConnectException))
-            return false;
-
-        Throwable cause = e.getCause();
-        if (!(cause instanceof ErrnoException))
-            return false;
-
-        ErrnoException errnoException = (ErrnoException) cause;
-        return errnoException.errno == OsConstants.ECONNREFUSED;
-    }
-
     private static final AdbBase64 androidBase64 = data -> Base64.encodeToString(data, Base64.NO_WRAP);
 
-    private Adb() {}
+    private AdbCryptoStore() {}
 
 }
