@@ -10,6 +10,7 @@ public class MainApplication extends Application {
     private static final String TAG = MainApplication.class.getSimpleName();
 
     private SettingsServiceSync settingsServiceSync;
+    private AppDisabler appDisabler;
 
     @Override
     public void onCreate() {
@@ -24,11 +25,17 @@ public class MainApplication extends Application {
         // case it was killed by a device restart, app upgrade, crash, or the user
         settingsServiceSync = new SettingsServiceSync(this);
         settingsServiceSync.ensureStarted();
+
+        appDisabler = new AppDisabler(this);
+        appDisabler.ensureStarted();
     }
 
     @Override
     public void onTerminate() {
         super.onTerminate();
+
+        appDisabler.ensureStopped();
+        appDisabler = null;
 
         settingsServiceSync.ensureStopped();
         settingsServiceSync = null;
