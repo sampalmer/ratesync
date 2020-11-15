@@ -32,6 +32,7 @@ import samuelpalmer.ratesync.utilities.State;
 public class AdbBackgroundConnection extends State {
 
     private static final String TAG = AdbBackgroundConnection.class.getSimpleName();
+    private static final int DATA_USAGE_TAG = 1;
 
     private static final int TIMEOUT_CONNECT_MILLIS = 100;
     private static final int TIMEOUT_CONNECTION_ABORT_MILLIS = 5000;
@@ -196,7 +197,7 @@ public class AdbBackgroundConnection extends State {
         // Connect to ADB server
         try (Socket socket = new Socket()) {
             // Setting tag to fix android.os.strictmode.UntaggedSocketViolation
-            TrafficStats.setThreadStatsTag((int) Thread.currentThread().getId());
+            TrafficStats.setThreadStatsTag(DATA_USAGE_TAG);
             socket.connect(new InetSocketAddress("localhost", 5555), TIMEOUT_SOCKET_CONNECTION_MILLIS);
 
             try (AdbConnection connection = AdbConnection.create(socket, crypto)) {
