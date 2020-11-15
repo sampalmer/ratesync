@@ -24,8 +24,15 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        debug {
+            // The development version of the app must have a different application id so that
+            // Google Play Console doesn't associate dev crashes and ANRs with the production version of the app.
+            applicationIdSuffix ".dev"
+            versionNameSuffix " (Dev)"
         }
     }
     compileOptions {
