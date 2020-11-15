@@ -39,9 +39,11 @@
         >
 
         <activity
-            android:name="samuelpalmer.ratesync.ui.MainActivity"
+            android:name="samuelpalmer.ratesync.processes.ui.MainActivity"
             android:label="@string/app_name"
-            android:screenOrientation="landscape">
+            android:screenOrientation="landscape"
+            android:process="@string/process_ui"
+            >
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -50,7 +52,7 @@
         </activity>
 
         <activity
-            android:name="samuelpalmer.ratesync.ui.RefreshRateSwitcherActivity"
+            android:name="samuelpalmer.ratesync.processes.ui.RefreshRateSwitcherActivity"
             android:label="@string/app_name"
             android:screenOrientation="landscape"
             android:launchMode="singleInstance"
@@ -61,24 +63,34 @@
             android:alwaysRetainTaskState="false"
             android:stateNotNeeded="true"
             android:clearTaskOnLaunch="true"
+            android:process="@string/process_ui"
             />
 
         <activity
-            android:name=".ui.permissionwizard.PermissionWizardActivity"
+            android:name=".processes.ui.permissionwizard.PermissionWizardActivity"
             android:theme="@style/Theme.Ratesync.LeanbackWizard"
+            android:process="@string/process_ui"
             />
 
-        <service android:name="samuelpalmer.ratesync.AutoRefreshRateService" />
+        <service
+            android:name="samuelpalmer.ratesync.processes.service.AutoRefreshRateService"
+            android:process="@string/process_service"
+            />
 
-        <service android:name="samuelpalmer.ratesync.NotificationListener"
+        <service
+            android:name="samuelpalmer.ratesync.processes.service.NotificationListener"
             android:label="@string/app_name"
+            android:process="@string/process_service"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
 
-        <receiver android:name=".StartServiceReceiver">
+        <receiver
+            android:name=".processes.ui.StartServiceReceiver"
+            android:process="@string/process_ui"
+            >
             <intent-filter>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

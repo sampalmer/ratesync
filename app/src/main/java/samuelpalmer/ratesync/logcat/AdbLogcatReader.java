@@ -7,7 +7,7 @@ import androidx.annotation.MainThread;
 import java.text.SimpleDateFormat;
 import java.util.Locale;
 
-import samuelpalmer.ratesync.AdbOutputReader;
+import samuelpalmer.ratesync.processes.service.AdbOutputReader;
 
 /**
  * Runs logcat over a local connection to ADB. Suitable for the NVIDIA Shield TV devices.

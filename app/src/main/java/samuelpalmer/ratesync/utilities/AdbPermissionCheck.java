@@ -10,7 +10,7 @@ import androidx.core.os.HandlerCompat;
 
 import com.tananaev.adblib.AdbConnection;
 
-import samuelpalmer.ratesync.AdbBackgroundConnection;
+import samuelpalmer.ratesync.adb.AdbBackgroundConnection;
 import samuelpalmer.ratesync.utilities.eventhandling.UpdatingEventRegistrar;
 
 /**

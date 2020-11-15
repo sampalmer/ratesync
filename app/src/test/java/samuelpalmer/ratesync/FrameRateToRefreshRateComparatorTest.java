@@ -2,6 +2,8 @@ package samuelpalmer.ratesync;
 
 import org.junit.Test;
 
+import samuelpalmer.ratesync.processes.service.FrameRateToRefreshRateComparator;
+
 import static org.hamcrest.MatcherAssert.*;
 import static org.hamcrest.Matchers.*;
 

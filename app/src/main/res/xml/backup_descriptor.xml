@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Exclude specific shared preferences that contain GCM registration Id -->
+    <!--
+        Backing up app settings because they are the user's preferences, but not service settings
+        because they are more of a temporary cache
+    -->
+    <include domain="sharedpref" path="app.xml"/>
 </full-backup-content>
