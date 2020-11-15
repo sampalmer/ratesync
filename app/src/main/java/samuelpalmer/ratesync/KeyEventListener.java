@@ -25,22 +25,14 @@ public class KeyEventListener extends EventRegistrarAdaptor {
     }
 
     @SuppressWarnings("FieldCanBeLocal")
-    private final AdbOutputReader.Listener listener = new AdbOutputReader.Listener() {
-        @Override
-        public void onLine(String line) {
-            if (!hasSubscriptions())
-                return;
+    private final AdbOutputReader.Listener listener = line -> {
+        if (!hasSubscriptions())
+            return;
 
-            // We will also receive events that aren't related to key presses, such as HDMI commands,
-            // so we'll filter out non-key-presses
-            if (line.contains("KEY_"))
-                report();
-        }
-
-        @Override
-        public void onPermanentAuthMissing() {
-            // TODO: Report this so the app can stop
-        }
+        // We will also receive events that aren't related to key presses, such as HDMI commands,
+        // so we'll filter out non-key-presses
+        if (line.contains("KEY_"))
+            report();
     };
 
 }

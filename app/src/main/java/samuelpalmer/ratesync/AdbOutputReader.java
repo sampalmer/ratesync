@@ -6,16 +6,12 @@ import android.os.Looper;
 import android.util.Log;
 
 import androidx.annotation.MainThread;
-import androidx.annotation.WorkerThread;
 import androidx.core.os.HandlerCompat;
 
 import com.tananaev.adblib.AdbConnection;
-import com.tananaev.adblib.AdbCrypto;
 import com.tananaev.adblib.AdbStream;
 
 import java.io.IOException;
-import java.io.UnsupportedEncodingException;
-import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 
 import samuelpalmer.ratesync.utilities.State;
@@ -35,18 +31,17 @@ public class AdbOutputReader extends State {
          */
         @MainThread
         void onLine(String line);
-
-        @MainThread
-        void onPermanentAuthMissing();
     }
 
     private final Handler handler;
+    private final Context context;
     private final String shellCommand;
     private final Listener listener;
     private final AdbBackgroundConnection backgroundConnection;
 
     @MainThread
     public AdbOutputReader(Context context, String shellCommand, Listener listener) {
+        this.context = context;
         this.shellCommand = shellCommand;
         this.listener = listener;
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
@@ -65,6 +60,7 @@ public class AdbOutputReader extends State {
         backgroundConnection.ensureStopped();
     }
 
+    @SuppressWarnings("FieldCanBeLocal")
     private final AdbBackgroundConnection.ConnectionCallbacks connectionListener = new AdbBackgroundConnection.ConnectionCallbacks() {
         @Override
         public void onConnected(AdbConnection connection, AdbBackgroundConnection.RunningFlag runningFlag) {
@@ -112,7 +108,8 @@ public class AdbOutputReader extends State {
 
         @Override
         public void onPermanentAuthMissing() {
-            // TODO: Report this back to the caller since it can't be monitored elsewhere
+            Log.w(TAG, "ADB permanent auth is missing. Disabling app.");
+            AppDisabler.ensureAppIsDisabled(context);
         }
 
         @Override

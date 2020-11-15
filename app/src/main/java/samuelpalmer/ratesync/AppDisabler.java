@@ -39,11 +39,16 @@ public class AppDisabler extends State {
 
     private void check() {
         boolean hasAllPermissions = allPermissionsMonitor.hasPermissions();
-        if (!hasAllPermissions)
-            ensureAppIsDisabled();
+        if (!hasAllPermissions) {
+            Log.w(TAG, "Not all permissions are granted. Disabling app.");
+            ensureAppIsDisabled(context);
+        }
     }
 
-    private void ensureAppIsDisabled() {
+    /**
+     * Disables the app if it is currently enabled
+     */
+    public static void ensureAppIsDisabled(Context context) {
         SharedPreferences prefs = ApplicationSettings.getSharedPreferences(context);
 
         boolean isEnabled = prefs.getBoolean(ApplicationSettings.KEY_ENABLED, false);
@@ -52,7 +57,6 @@ public class AppDisabler extends State {
             return;
         }
 
-        Log.w(TAG, "Not all permissions are granted. Disabling app.");
         prefs
                 .edit()
                 .putBoolean(ApplicationSettings.KEY_ENABLED, false)
