@@ -4,6 +4,7 @@ import android.content.Context;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
+import android.util.Log;
 
 import androidx.annotation.Nullable;
 
@@ -58,8 +59,10 @@ public class AdbCryptoStore {
 
         try (Semaphore semaphore = new Semaphore(context, "adbcrypto", 5000)) {
             KeyPair keyPair = fetchKeyPair();
-            if (keyPair == null)
+            if (keyPair == null) {
+                Log.i(TAG, "Creating ADB key-pair");
                 keyPair = createNewKeyPair();
+            }
 
             adbCrypto = AdbCrypto.loadAdbKeyPair(androidBase64, keyPair);
         }
