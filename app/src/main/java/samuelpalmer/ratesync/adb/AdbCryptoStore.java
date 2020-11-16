@@ -21,7 +21,7 @@ import java.security.NoSuchProviderException;
 import java.security.UnrecoverableEntryException;
 import java.security.cert.CertificateException;
 
-import samuelpalmer.ratesync.CurrentProcess;
+import samuelpalmer.ratesync.utilities.Semaphore;
 
 /**
  * Takes care of storage and access to our key-pair that is used to authenticate against the ADB
@@ -46,15 +46,13 @@ public class AdbCryptoStore {
         if (adbCrypto != null)
             return adbCrypto;
 
-        if (!CurrentProcess.isServiceProcess(context)) {
-            // We can't allow access by multiple processes because of the risk that both processes
-            // will generate a new key-pair at the same time. AndroidKeyStore will replace the first
-            // generated key-pair with the second, so if the user authorises the first one, then it
-            // will be unused and the user will then also need to authorise the second one.
-            throw new RuntimeException("ADB crypto can only be accessed from service process");
-        }
+        // If two processes run the below code, then there is a risk that both processes
+        // will generate a new key-pair at the same time. AndroidKeyStore will replace the first
+        // generated key-pair with the second, so if the user authorises the first one, then it
+        // will be unused and the user will then also need to authorise the second one. So we are
+        // using a semaphore to ensure only one process does this at a time.
 
-        try {
+        try (Semaphore semaphore = new Semaphore(context, "adbcrypto", 5000)) {
             // 2. Check if there's already a keypair in the keystore
             KeyStore keyStore = KeyStore.getInstance(PROVIDER_ANDROID_KEY_STORE);
             keyStore.load(null);
