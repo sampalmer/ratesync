@@ -18,7 +18,10 @@ import java.security.KeyStore;
 import java.security.KeyStoreException;
 import java.security.NoSuchAlgorithmException;
 import java.security.NoSuchProviderException;
+import java.security.PrivateKey;
+import java.security.PublicKey;
 import java.security.UnrecoverableEntryException;
+import java.security.cert.Certificate;
 import java.security.cert.CertificateException;
 
 import samuelpalmer.ratesync.utilities.Semaphore;
@@ -69,14 +72,26 @@ public class AdbCryptoStore {
             KeyStore keyStore = KeyStore.getInstance(PROVIDER_ANDROID_KEY_STORE);
             keyStore.load(null);
 
-            // We need to check if the key is in the store before attempting to retrieve it so we
-            // don't get a warning logged on Android 9: https://stackoverflow.com/q/52024752/238753
+            // We need to check if the key and its components are in the store before attempting to
+            // retrieve them so we don't get a warning logged on Android 9: https://stackoverflow.com/q/52024752/238753
+            // The warning could potentially be caused by a number of issues, such as uninstalling
+            // and reinstalling the app, or restarting the device.
             if (!keyStore.containsAlias(KEY_STORE_ALIAS))
                 return null;
 
-            KeyStore.Entry entry = keyStore.getEntry(KEY_STORE_ALIAS, null);
-            KeyStore.PrivateKeyEntry privateKeyEntry = (KeyStore.PrivateKeyEntry) entry;
-            return new KeyPair(privateKeyEntry.getCertificate().getPublicKey(), privateKeyEntry.getPrivateKey());
+            PrivateKey privateKey = (PrivateKey) keyStore.getKey(KEY_STORE_ALIAS, null);
+            if (privateKey == null)
+                return null;
+
+            Certificate certificate = keyStore.getCertificate(KEY_STORE_ALIAS);
+            if (certificate == null)
+                return null;
+
+            PublicKey publicKey = certificate.getPublicKey();
+            if (publicKey == null)
+                return null;
+
+            return new KeyPair(publicKey, privateKey);
         } catch (IOException | CertificateException | NoSuchAlgorithmException | KeyStoreException | UnrecoverableEntryException e) {
             throw new RuntimeException("Error fetching key-pair", e);
         }
