@@ -97,6 +97,10 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".processes.ui.DisableAppReceiver"
+            android:process="@string/process_ui" />
+
     </application>
 
 </manifest>
