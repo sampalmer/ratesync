@@ -11,7 +11,7 @@ import java.io.IOException;
  * isn't "thread-safe"; you shouldn't use one instance in multiple threads. Instead, use a different
  * instance in each thread but with the same identifier.
  */
-public class Semaphore implements Closeable {
+public class Semaphore implements AutoCloseable {
 
     private static final int TIMEOUT_MILLISECONDS = 10000;
     private LocalServerSocket lock;
@@ -39,11 +39,17 @@ public class Semaphore implements Closeable {
     }
 
     @Override
-    public void close() throws IOException {
+    public void close() {
         if (lock == null)
             throw new IllegalStateException("Already closed");
 
-        lock.close();
+        try {
+            lock.close();
+        } catch (IOException e) {
+            // This is an error because the lock might be held permanently if this happens :(
+            throw new RuntimeException("Error closing semaphore", e);
+        }
+
         lock = null;
     }
 

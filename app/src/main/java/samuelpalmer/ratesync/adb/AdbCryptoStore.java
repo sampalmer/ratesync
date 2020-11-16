@@ -30,6 +30,8 @@ import samuelpalmer.ratesync.utilities.Semaphore;
  */
 public class AdbCryptoStore {
 
+    private static final String TAG = AdbCryptoStore.class.getSimpleName();
+
     private static final String PROVIDER_ANDROID_KEY_STORE = "AndroidKeyStore";
 
     /**
@@ -42,7 +44,6 @@ public class AdbCryptoStore {
     private static AdbCrypto adbCrypto;
 
     public synchronized static AdbCrypto getAdbCrypto(Context context) {
-        // 1. Check the cache
         if (adbCrypto != null)
             return adbCrypto;
 
@@ -53,33 +54,49 @@ public class AdbCryptoStore {
         // using a semaphore to ensure only one process does this at a time.
 
         try (Semaphore semaphore = new Semaphore(context, "adbcrypto", 5000)) {
-            // 2. Check if there's already a keypair in the keystore
-            KeyStore keyStore = KeyStore.getInstance(PROVIDER_ANDROID_KEY_STORE);
-            keyStore.load(null);
-            KeyStore.Entry entry = keyStore.getEntry(KEY_STORE_ALIAS, null);
-            if (entry != null) {
-                KeyStore.PrivateKeyEntry privateKeyEntry = (KeyStore.PrivateKeyEntry) entry;
-                KeyPair keyPair = new KeyPair(privateKeyEntry.getCertificate().getPublicKey(), privateKeyEntry.getPrivateKey());
-                adbCrypto = AdbCrypto.loadAdbKeyPair(androidBase64, keyPair);
-                return adbCrypto;
-            }
+            KeyPair keyPair = fetchKeyPair();
+            if (keyPair == null)
+                keyPair = createNewKeyPair();
 
-            // 3. Enter a new key-pair into the keystore
-            KeyGenParameterSpec parameterSpec = new KeyGenParameterSpec.Builder(KEY_STORE_ALIAS, KeyProperties.PURPOSE_ENCRYPT)
-                    .setKeySize(AdbCrypto.KEY_LENGTH_BITS)
-                    // Not using strongbox since NVIDIA Shield TV doesn't have one and if the keystore is compromised then the attacker would already have root/ADB access anyway
-                    .setUnlockedDeviceRequired(false) // The user's Android TV box might not even have a lock on it
-                    .setUserAuthenticationRequired(false) // The user's Android TV box might not even have a lock on it
-                    .build();
-
-            KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA", PROVIDER_ANDROID_KEY_STORE);
-            keyGen.initialize(parameterSpec);
-            KeyPair keyPair = keyGen.generateKeyPair();
-        } catch (KeyStoreException | NoSuchAlgorithmException | UnrecoverableEntryException | NoSuchProviderException | InvalidAlgorithmParameterException | CertificateException | IOException e) {
-            throw new RuntimeException(e);
+            adbCrypto = AdbCrypto.loadAdbKeyPair(androidBase64, keyPair);
         }
 
         return adbCrypto;
+    }
+
+    private static KeyPair fetchKeyPair() {
+        try {
+            KeyStore keyStore = KeyStore.getInstance(PROVIDER_ANDROID_KEY_STORE);
+            keyStore.load(null);
+
+            // We need to check if the key is in the store before attempting to retrieve it so we
+            // don't get a warning logged on Android 9: https://stackoverflow.com/q/52024752/238753
+            if (!keyStore.containsAlias(KEY_STORE_ALIAS))
+                return null;
+
+            KeyStore.Entry entry = keyStore.getEntry(KEY_STORE_ALIAS, null);
+            KeyStore.PrivateKeyEntry privateKeyEntry = (KeyStore.PrivateKeyEntry) entry;
+            return new KeyPair(privateKeyEntry.getCertificate().getPublicKey(), privateKeyEntry.getPrivateKey());
+        } catch (IOException | CertificateException | NoSuchAlgorithmException | KeyStoreException | UnrecoverableEntryException e) {
+            throw new RuntimeException("Error fetching key-pair", e);
+        }
+    }
+
+    private static KeyPair createNewKeyPair() {
+        KeyGenParameterSpec parameterSpec = new KeyGenParameterSpec.Builder(KEY_STORE_ALIAS, KeyProperties.PURPOSE_ENCRYPT)
+                .setKeySize(AdbCrypto.KEY_LENGTH_BITS)
+                // Not using strongbox since NVIDIA Shield TV doesn't have one and if the keystore is compromised then the attacker would already have root/ADB access anyway
+                .setUnlockedDeviceRequired(false) // The user's Android TV box might not even have a lock on it
+                .setUserAuthenticationRequired(false) // The user's Android TV box might not even have a lock on it
+                .build();
+
+        try {
+            KeyPairGenerator keyGen = KeyPairGenerator.getInstance("RSA", PROVIDER_ANDROID_KEY_STORE);
+            keyGen.initialize(parameterSpec);
+            return keyGen.generateKeyPair();
+        } catch (NoSuchAlgorithmException | InvalidAlgorithmParameterException | NoSuchProviderException e) {
+            throw new RuntimeException("Error creating key-pair", e);
+        }
     }
 
     private static final AdbBase64 androidBase64 = data -> Base64.encodeToString(data, Base64.NO_WRAP);
