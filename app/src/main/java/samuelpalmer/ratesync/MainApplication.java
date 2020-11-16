@@ -6,7 +6,6 @@ import android.os.Process;
 import android.os.StrictMode;
 import android.util.Log;
 
-import samuelpalmer.ratesync.processes.service.AppDisabler;
 import samuelpalmer.ratesync.processes.service.Notifications;
 import samuelpalmer.ratesync.processes.ui.SettingsServiceSync;
 import samuelpalmer.ratesync.settings.Upgrader;
@@ -17,7 +16,6 @@ public class MainApplication extends Application {
     private static final String TAG = MainApplication.class.getSimpleName();
 
     private SettingsServiceSync settingsServiceSync;
-    private AppDisabler appDisabler;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -60,10 +58,7 @@ public class MainApplication extends Application {
         // Must upgrade settings before any settings-related code runs.
         Upgrader.upgradeAppSettings(this);
 
-        if (CurrentProcess.isServiceProcess(this)) {
-            appDisabler = new AppDisabler(this);
-            appDisabler.ensureStarted();
-        } else {
+        if (!CurrentProcess.isServiceProcess(this)) {
             // Our process is just starting up, so we'll ensure the service is running if needed in
             // case it was killed by a device restart, app upgrade, crash, or the user
             settingsServiceSync = new SettingsServiceSync(this);

@@ -24,6 +24,7 @@ public class AutoRefreshRateService extends Service {
     private FrameRateMonitor frameRateMonitor;
     private RefreshRateOverrider refreshRateOverrider;
     private PlaybackMonitor playbackMonitor;
+    private AppDisabler appDisabler;
 
     private Float frameRate;
     private MediaController currentSession;
@@ -68,10 +69,12 @@ public class AutoRefreshRateService extends Service {
         frameRateMonitor = new FrameRateMonitor(this);
         refreshRateOverrider = new RefreshRateOverrider(this);
         playbackMonitor = new PlaybackMonitor(this);
+        appDisabler = new AppDisabler(this);
 
         frameRateMonitor.subscribe(gotFrameRate);
         refreshRateOverrider.ensureStarted();
         playbackMonitor.subscribe(mediaSessionChanged);
+        appDisabler.ensureStarted();
     }
 
     @Override
@@ -83,10 +86,12 @@ public class AutoRefreshRateService extends Service {
 
         state = State.DESTROYED;
 
+        appDisabler.ensureStopped();
         playbackMonitor.unsubscribe(mediaSessionChanged);
         refreshRateOverrider.ensureStopped();
         frameRateMonitor.unsubscribe(gotFrameRate);
 
+        appDisabler = null;
         playbackMonitor = null;
         refreshRateOverrider = null;
         frameRateMonitor = null;
