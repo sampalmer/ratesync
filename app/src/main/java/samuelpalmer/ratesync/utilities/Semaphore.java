@@ -3,7 +3,6 @@ package samuelpalmer.ratesync.utilities;
 import android.content.Context;
 import android.net.LocalServerSocket;
 
-import java.io.Closeable;
 import java.io.IOException;
 
 /**

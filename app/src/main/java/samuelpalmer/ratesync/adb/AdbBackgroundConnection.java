@@ -162,7 +162,7 @@ public class AdbBackgroundConnection extends State {
                 Log.w(TAG, "Interrupted while waiting for the listener to finish");
             }
 
-            if (System.currentTimeMillis() >= connectionAbortStartMillis + TIMEOUT_LISTENER_ABORT_MILLIS)
+            if (System.currentTimeMillis() >= listenerFinishStartMillis + TIMEOUT_LISTENER_ABORT_MILLIS)
                 throw new RuntimeException("Took longer than " + TIMEOUT_LISTENER_ABORT_MILLIS + "ms to abort listener");
         }
 

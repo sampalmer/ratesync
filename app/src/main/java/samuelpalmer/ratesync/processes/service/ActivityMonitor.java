@@ -37,7 +37,7 @@ public class ActivityMonitor extends EventRegistrarAdaptor {
     }
 
     @SuppressLint("ObsoleteSdkInt")
-    public static boolean isSupported(Context context) {
+    public static boolean isSupported() {
         // The OS settings app doesn't include a UI to enable usage access until Android TV 8.1.0.
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1;
     }
