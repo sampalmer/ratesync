@@ -30,6 +30,8 @@ import samuelpalmer.ratesync.utilities.State;
 public class AdbBackgroundConnection extends State {
 
     private static final String TAG = AdbBackgroundConnection.class.getSimpleName();
+
+    /** Just setting this to 1 since we don't need to analyse data usage for ADB connections */
     private static final int DATA_USAGE_TAG = 1;
 
     /**
@@ -195,6 +197,7 @@ public class AdbBackgroundConnection extends State {
                 return;
             }
 
+            Log.d(TAG, "Call to connect() timed out. We are probably not permanently authorised with the ADB server.");
             connectionCallbacks.onPermanentAuthMissing();
         }
     };
@@ -208,6 +211,7 @@ public class AdbBackgroundConnection extends State {
                 return;
             }
 
+            Log.d(TAG, "Connection was refused. Network debugging is probably disabled.");
             connectionCallbacks.onNetworkDebuggingDisabled();
         }
     };
