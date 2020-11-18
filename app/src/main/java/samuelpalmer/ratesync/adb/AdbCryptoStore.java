@@ -101,8 +101,11 @@ public class AdbCryptoStore {
     }
 
     private static KeyPair createNewKeyPair() {
-        KeyGenParameterSpec parameterSpec = new KeyGenParameterSpec.Builder(KEY_STORE_ALIAS, KeyProperties.PURPOSE_ENCRYPT)
+        KeyGenParameterSpec parameterSpec = new KeyGenParameterSpec.Builder(KEY_STORE_ALIAS, KeyProperties.PURPOSE_SIGN)
                 .setKeySize(AdbCrypto.KEY_LENGTH_BITS)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE) // To work around the error "android.security.KeyStoreException: Incompatible padding mode
+                .setRandomizedEncryptionRequired(false) // To work around the error "Randomized encryption (IND-CPA) required but may be violated by padding scheme: NoPadding"
+                .setDigests(KeyProperties.DIGEST_NONE) // To work around the error "android.security.KeyStoreException: Incompatible digest"
                 // Not using strongbox since NVIDIA Shield TV doesn't have one and if the keystore is compromised then the attacker would already have root/ADB access anyway
                 .setUnlockedDeviceRequired(false) // The user's Android TV box might not even have a lock on it
                 .setUserAuthenticationRequired(false) // The user's Android TV box might not even have a lock on it
