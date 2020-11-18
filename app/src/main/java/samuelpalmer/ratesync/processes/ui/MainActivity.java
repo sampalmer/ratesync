@@ -37,6 +37,7 @@ public class MainActivity extends FragmentActivity {
 
     @SuppressLint("UseSwitchCompatOrMaterialCode")
     private Switch onOffSwitch;
+    private Button allowPermissionsButton;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -51,11 +52,10 @@ public class MainActivity extends FragmentActivity {
 
         statusSection = findViewById(R.id.app_section_status);
         permissionsSection = findViewById(R.id.app_section_permissions);
-
         appStatusTextView = findViewById(R.id.app_status);
         onOffSwitch = findViewById(R.id.on_off_switch);
+        allowPermissionsButton = findViewById(R.id.app_permissions_allow);
 
-        Button allowPermissionsButton = findViewById(R.id.app_permissions_allow);
         allowPermissionsButton.setOnClickListener((v) -> startActivity(new Intent(this, PermissionWizardActivity.class)));
         onOffSwitch.setOnClickListener(v -> {
             boolean targetEnabledState = onOffSwitch.isChecked();
@@ -83,6 +83,8 @@ public class MainActivity extends FragmentActivity {
     protected void onDestroy() {
         super.onDestroy();
 
+        allowPermissionsButton = null;
+        onOffSwitch = null;
         appStatusTextView = null;
         permissionsSection = null;
         statusSection = null;
@@ -128,8 +130,20 @@ public class MainActivity extends FragmentActivity {
 
             boolean hasAllPermissions = allPermissionsMonitor.hasPermissions() && hasAdbPermission;
 
+            boolean statusWasVisible = statusSection.getVisibility() == View.VISIBLE;
+            boolean permissionWasVisible = permissionsSection.getVisibility() == View.VISIBLE;
+            boolean permissionsButtonHadFocus = allowPermissionsButton.hasFocus();
+            boolean onOffSwitchHadFocus = onOffSwitch.hasFocus();
             statusSection.setVisibility(hasAllPermissions ? View.VISIBLE : View.GONE);
             permissionsSection.setVisibility(hasAllPermissions ? View.GONE : View.VISIBLE);
+
+            if (hasAllPermissions) {
+                if (!statusWasVisible && permissionsButtonHadFocus)
+                    onOffSwitch.requestFocus();
+            } else {
+                if (!permissionWasVisible && onOffSwitchHadFocus)
+                    allowPermissionsButton.requestFocus();
+            }
         }
     };
 
