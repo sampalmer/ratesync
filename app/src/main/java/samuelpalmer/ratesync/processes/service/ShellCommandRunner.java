@@ -25,7 +25,7 @@ public class ShellCommandRunner {
 
         AdbBackgroundConnection backgroundConnection = new AdbBackgroundConnection(context, new AdbBackgroundConnection.ConnectionCallbacks() {
             @Override
-            public void onConnected(AdbConnection connection, AdbBackgroundConnection.RunningFlag runningFlag) {
+            public void onConnected(AdbConnection connection) {
                 // Send ADB command
                 try (AdbStream stream = connection.open("shell:" + shellCommand)) {
                     // Start processing response data

@@ -65,22 +65,16 @@ public class AdbOutputReader extends State {
     @SuppressWarnings("FieldCanBeLocal")
     private final AdbBackgroundConnection.ConnectionCallbacks connectionListener = new AdbBackgroundConnection.ConnectionCallbacks() {
         @Override
-        public void onConnected(AdbConnection connection, AdbBackgroundConnection.RunningFlag runningFlag) {
+        public void onConnected(AdbConnection connection) throws InterruptedException {
             // Send ADB command
             try (AdbStream stream = connection.open("shell:" + shellCommand)) {
                 // Start processing response data
                 StringBuilder buffer = new StringBuilder();
 
-                while (runningFlag.isRunning()) {
+                while (!Thread.interrupted()) {
                     // Reading the next chunk of data
                     byte[] chunkBytes;
-                    try {
-                        chunkBytes = stream.read();
-                    } catch (InterruptedException e) {
-                        // This probably means the client has asked us to stop, but we have no guarantee that's the case.
-                        // So we'll ignore the interruption and rely on the running flag instead.
-                        continue;
-                    }
+                    chunkBytes = stream.read();
 
                     // Decoding chunk
                     String chunkText = new String(chunkBytes, StandardCharsets.US_ASCII); // Using ASCII because we don't care about special characters here
@@ -96,14 +90,14 @@ public class AdbOutputReader extends State {
 
                         // We're still in the worker thread, so we need to post the result back to the main thread
                         handler.post(() -> {
-                            if (runningFlag.isRunning())
+                            if (isStarted())
                                 listener.onLine(line);
                         });
 
                         buffer.delete(0, lineBreakIndex + 1);
                     }
                 }
-            } catch (IOException | InterruptedException e) {
+            } catch (IOException e) {
                 throw new RuntimeException(String.format("Error running ADB command `%s`", shellCommand), e);
             }
         }

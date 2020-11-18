@@ -65,7 +65,7 @@ public class AdbPermissionCheck extends State {
     @SuppressWarnings("FieldCanBeLocal")
     private final AdbBackgroundConnection.ConnectionCallbacks connectionCallbacks = new AdbBackgroundConnection.ConnectionCallbacks() {
         @Override
-        public void onConnected(AdbConnection connection, AdbBackgroundConnection.RunningFlag runningFlag) {
+        public void onConnected(AdbConnection connection) {
             handler.post(connectionSuccessul);
         }
 

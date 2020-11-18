@@ -20,8 +20,6 @@ import java.io.IOException;
 import java.net.ConnectException;
 import java.net.InetSocketAddress;
 import java.net.Socket;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
 
 import samuelpalmer.ratesync.utilities.State;
 
@@ -34,20 +32,39 @@ public class AdbBackgroundConnection extends State {
     private static final String TAG = AdbBackgroundConnection.class.getSimpleName();
     private static final int DATA_USAGE_TAG = 1;
 
+    /**
+     * Maximum time allowed for the call to {@link AdbConnection#connect()} to complete, in milliseconds.
+     * If the ADB server hasn't permanently authorised us, then it may stop responding and leave the
+     * call to {@link AdbConnection#connect()} hanging indefinitely, or it may start responding
+     * once the user presses "OK" in the auth popup, but only sometimes. So it's best to treat any
+     * delay as "bad" so that the user has to give us permanent auth, which is the only way we
+     * can make the connection work reliably every time.
+     */
     private static final int TIMEOUT_CONNECT_MILLIS = 100;
-    private static final int TIMEOUT_CONNECTION_ABORT_MILLIS = 5000;
-    private static final int TIMEOUT_START_LISTENER_CALL_MILLIS = 2500;
-    private static final int TIMEOUT_LISTENER_ABORT_MILLIS = 5000;
+
+    /**
+     * Maximum time allowed for the connection thread to finish after we request it to, in milliseconds.
+     * The connection thread and callback are expected to handle the interruption and finish up,
+     * so something has probably gone wrong if this timeout is hit.
+     */
     private static final int TIMEOUT_CONNECTION_CLOSE_MILLIS = 5000;
+
+    /**
+     * Maximum time allowed for the network socket to connect to the ADB server, in milliseconds.
+     * The connection should be instant since the server runs on the local machine,
+     * so something has probably gone wrong if this timeout is hit.
+     */
     private static final int TIMEOUT_SOCKET_CONNECTION_MILLIS = 5000;
 
     public interface ConnectionCallbacks {
         /**
          * Called in a worker thread after the connection is established. This won't be called if
-         * the connection fails.
+         * the connection fails. Once the connection is stopped, then this thread will be
+         * interrupted. You may either throw an {@link InterruptedException} or return from the
+         * method.
          */
         @WorkerThread
-        void onConnected(AdbConnection connection, RunningFlag runningFlag);
+        void onConnected(AdbConnection connection) throws InterruptedException;
 
         /**
          * Called on the main thread if the connection is not established because the user has not
@@ -64,34 +81,9 @@ public class AdbBackgroundConnection extends State {
         void onNetworkDebuggingDisabled();
     }
 
-    public interface RunningFlag {
-        /**
-         * Call this to determine whether the connection is still in "running" state.
-         * After calling {@link State#ensureStopped()}, this will return <c>false</c>, and you
-         * should finish your main loop.
-         */
-        @WorkerThread
-        boolean isRunning();
-    }
-
     private final Handler handler;
     private final ConnectionCallbacks connectionCallbacks;
     private final AdbCrypto adbCrypto;
-
-    private volatile CountDownLatch startedConnection;
-
-    /**
-     * Whether the ADB connection attempt has finished, regardless of whether it was successful.
-     * We need to track this because the connection attempt may hang if we don't hear back from the
-     * ADB server
-     */
-    private volatile boolean finishedConnection;
-
-    /** When the listener has been called with the connection */
-    private volatile CountDownLatch startedListenerCall;
-
-    /** Whether the listener has returned */
-    private volatile boolean finishedListenerCall;
 
     @Nullable
     private Thread thread;
@@ -109,11 +101,8 @@ public class AdbBackgroundConnection extends State {
     @Override
     protected void start() {
         isRunning = true;
-        startedConnection = new CountDownLatch(1);
-        finishedConnection = false;
-        startedListenerCall = new CountDownLatch(1);
-        finishedListenerCall = false;
 
+        Log.d(TAG, "Starting background connection thread");
         thread = new Thread(() -> monitorLogStream(adbCrypto, connectionCallbacks), getClass().getSimpleName());
         thread.start();
     }
@@ -121,52 +110,8 @@ public class AdbBackgroundConnection extends State {
     @MainThread
     @Override
     protected void stop() {
-        // Marking as stopped straight away so that the thread's main loop will see that it's ok to
-        // finish up
+        // Signalling that we're finishing up so the thread expects the interruption
         isRunning = false;
-
-        // The connection thread could hang in the call to .connect(), so we'll interrupt it just in case
-        // We need to do this in a loop in case the thread hasn't quite reached the call to .connect
-        long connectionAbortStartMillis = System.currentTimeMillis();
-        while (!finishedConnection) {
-            thread.interrupt();
-            try {
-                //noinspection BusyWait
-                Thread.sleep(1);
-            } catch (InterruptedException e) {
-                Log.w(TAG, "Interrupted while waiting for connection attempt to abort");
-            }
-
-            if (System.currentTimeMillis() >= connectionAbortStartMillis + TIMEOUT_CONNECTION_ABORT_MILLIS)
-                throw new RuntimeException("Took longer than " + TIMEOUT_CONNECTION_ABORT_MILLIS + "ms to abort connection attempt");
-        }
-
-        // The worker thread might be waiting in a call to AdbStream.read(), so the only way to
-        // break out is to interrupt the thread. But we don't want to interrupt if the code is
-        // doing something else, such as closing the connection, so we'll wait for the right time.
-        try {
-            boolean success = startedListenerCall.await(TIMEOUT_START_LISTENER_CALL_MILLIS, TimeUnit.MILLISECONDS);
-            if (!success)
-                throw new RuntimeException("Took longer than " + TIMEOUT_START_LISTENER_CALL_MILLIS + "ms to start listener call");
-        } catch (InterruptedException e) {
-            throw new RuntimeException("Interrupted while waiting for the listener to be called", e);
-        }
-
-        long listenerFinishStartMillis = System.currentTimeMillis();
-        while (!finishedListenerCall) {
-            thread.interrupt();
-            try {
-                //noinspection BusyWait
-                Thread.sleep(1);
-            } catch (InterruptedException e) {
-                Log.w(TAG, "Interrupted while waiting for the listener to finish");
-            }
-
-            if (System.currentTimeMillis() >= listenerFinishStartMillis + TIMEOUT_LISTENER_ABORT_MILLIS)
-                throw new RuntimeException("Took longer than " + TIMEOUT_LISTENER_ABORT_MILLIS + "ms to abort listener");
-        }
-
-        // Interrupting the thread to break it out of its loop without waiting for the next response data payload
         thread.interrupt();
         try {
             // Waiting for the thread to finish to ensure we cleanly disconnect from ADB
@@ -179,6 +124,8 @@ public class AdbBackgroundConnection extends State {
 
         if (thread.isAlive())
             throw new RuntimeException("Took longer than " + TIMEOUT_CONNECTION_CLOSE_MILLIS + "ms for ADB connection thread to die");
+
+        Log.d(TAG, "Background connection thread finished");
 
         thread = null;
 
@@ -194,6 +141,8 @@ public class AdbBackgroundConnection extends State {
      */
     @WorkerThread
     private void monitorLogStream(AdbCrypto crypto, ConnectionCallbacks connectionCallbacks) {
+        Log.d(TAG, "Connecting to ADB server");
+
         // Connect to ADB server
         try (Socket socket = new Socket()) {
             // Setting tag to fix android.os.strictmode.UntaggedSocketViolation
@@ -201,26 +150,27 @@ public class AdbBackgroundConnection extends State {
             socket.connect(new InetSocketAddress("localhost", 5555), TIMEOUT_SOCKET_CONNECTION_MILLIS);
 
             try (AdbConnection connection = AdbConnection.create(socket, crypto)) {
+                // The ADB server may stop responding if auth is required, which will leave our
+                // thread hanging indefinitely, so we need to abort from the main thread if it looks
+                // to be taking too long
                 handler.postDelayed(connectTimedOut, TIMEOUT_CONNECT_MILLIS);
-                startedConnection.countDown();
                 try {
                     // This will prompt the user for ADB auth if they haven't granted permanent
                     // authorisation
                     connection.connect();
-                } catch (InterruptedException ignored) {
-                    // We've aborted the connection from the main thread, so we won't proceed to
-                    // the callback
-                    return;
                 } finally {
-                    finishedConnection = true;
                     handler.removeCallbacks(connectTimedOut);
                 }
 
-                // Calling the listener while also keeping track of when it's running so we know
-                // when to interrupt the thread if necessary
-                startedListenerCall.countDown();
-                connectionCallbacks.onConnected(connection, () -> isRunning);
-                finishedListenerCall = true;
+                // We'll check for an interruption before calling the callback to make sure the
+                // callback isn't called while we're stopping
+                if (Thread.interrupted())
+                    throw new InterruptedException("Interrupted after establishing ADB connection");
+
+                Log.d(TAG, "Connected to ADB server");
+                connectionCallbacks.onConnected(connection);
+
+                // Note that we may not get to this line because the callback might throw an InterruptedException
             }
         } catch (IOException e) {
             if (isConnectionRefused(e)) {
@@ -228,14 +178,11 @@ public class AdbBackgroundConnection extends State {
                 handler.post(connectionRefused);
             } else
                 throw new RuntimeException("ADB comms error", e);
-        } finally {
-            // We must record everything as being finished, regardless of whether we crashed or
-            // aborted part-way through, so that the main thread doesn't get stuck waiting for this
-            // thread to finish.
-            startedConnection.countDown();
-            finishedConnection = true;
-            startedListenerCall.countDown();
-            finishedListenerCall = true;
+        } catch (InterruptedException e) {
+            if (isRunning)
+                throw new RuntimeException("Got unexpected interruption in ADB server connection thread", e);
+
+            // We've aborted the connection from the main thread, so we can proceed to close the connection
         }
     }
 
