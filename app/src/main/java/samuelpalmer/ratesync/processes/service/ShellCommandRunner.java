@@ -42,7 +42,7 @@ public class ShellCommandRunner {
                         }
 
                         // Decoding chunk
-                        String chunkText = new String(chunkBytes, StandardCharsets.UTF_8); // Not sure if this is the right encoding, but it's not important
+                        String chunkText = new String(chunkBytes, StandardCharsets.UTF_8);
                         buffer.append(chunkText);
                     }
 

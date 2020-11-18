@@ -77,7 +77,7 @@ public class AdbOutputReader extends State {
                     chunkBytes = stream.read();
 
                     // Decoding chunk
-                    String chunkText = new String(chunkBytes, StandardCharsets.US_ASCII); // Using ASCII because we don't care about special characters here
+                    String chunkText = new String(chunkBytes, StandardCharsets.UTF_8);
                     buffer.append(chunkText);
 
                     // Splitting chunk into lines
