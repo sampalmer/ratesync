@@ -42,7 +42,7 @@ public class AdbBackgroundConnection extends State {
      * delay as "bad" so that the user has to give us permanent auth, which is the only way we
      * can make the connection work reliably every time.
      */
-    private static final int TIMEOUT_CONNECT_MILLIS = 100;
+    private static final int TIMEOUT_CONNECT_MILLIS = 200;
 
     /**
      * Maximum time allowed for the connection thread to finish after we request it to, in milliseconds.
