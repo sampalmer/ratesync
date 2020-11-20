@@ -23,7 +23,7 @@ public class MainApplication extends Application {
 
         // Application.onCreate() is called *after* ContentProvider.onCreate().
         // However, attachBaseContext() is called before it, which is why this method is used here.
-        Log.i(TAG, "Process created");
+        Log.i(TAG, "Process created: " + CurrentProcess.getCurrentProcessName());
 
         /*
          * Sometimes Android makes two instances of Application and its components within the one process.
