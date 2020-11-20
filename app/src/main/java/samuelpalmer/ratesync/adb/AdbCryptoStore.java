@@ -57,7 +57,7 @@ public class AdbCryptoStore {
         // will be unused and the user will then also need to authorise the second one. So we are
         // using a semaphore to ensure only one process does this at a time.
 
-        try (Semaphore semaphore = new Semaphore(context, "adbcrypto", 5000)) {
+        try (Semaphore semaphore = new Semaphore(context, "adbcrypto", 10000)) {
             KeyPair keyPair = fetchKeyPair();
             if (keyPair == null) {
                 Log.i(TAG, "Creating ADB key-pair");

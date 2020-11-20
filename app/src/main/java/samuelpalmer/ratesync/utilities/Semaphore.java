@@ -12,14 +12,13 @@ import java.io.IOException;
  */
 public class Semaphore implements AutoCloseable {
 
-    private static final int TIMEOUT_MILLISECONDS = 10000;
     private LocalServerSocket lock;
 
     /**
      * @param name Uniquely identifies the lock within this app
      */
     public Semaphore(Context context, String name, long timeoutMillis) {
-        long timeout = System.currentTimeMillis() + TIMEOUT_MILLISECONDS;
+        long timeout = System.currentTimeMillis() + timeoutMillis;
         String globalName = context.getPackageName() + ":" + name;
 
         do {
@@ -32,7 +31,7 @@ public class Semaphore implements AutoCloseable {
                 } catch (InterruptedException ignored) {}
 
                 if (System.currentTimeMillis() > timeout)
-                    throw new RuntimeException("Locking took longer than " + TIMEOUT_MILLISECONDS + "ms.");
+                    throw new RuntimeException("Locking took longer than " + timeoutMillis + "ms.");
             }
         } while (lock == null);
     }
