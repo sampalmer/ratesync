@@ -1,6 +1,5 @@
 package samuelpalmer.ratesync.utilities;
 
-import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -34,9 +33,9 @@ public class AdbPermissionCheck extends State {
     private boolean isPermanentlyAuthorised;
 
     @MainThread
-    public AdbPermissionCheck(Context context) {
+    public AdbPermissionCheck() {
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
-        adb = new AdbBackgroundConnection(context, connectionCallbacks);
+        adb = new AdbBackgroundConnection(connectionCallbacks);
     }
 
     /** Whether the user has granted ADB permission with the "Always allow from this computer" box checked */

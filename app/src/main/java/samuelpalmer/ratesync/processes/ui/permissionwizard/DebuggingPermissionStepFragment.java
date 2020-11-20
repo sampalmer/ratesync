@@ -51,7 +51,7 @@ public class DebuggingPermissionStepFragment extends GuidedStepSupportFragment {
 
         developerOptionsMonitor = new DeveloperOptionsEnabledStateMonitor(context);
         networkDebuggingMonitor = new NetworkDebuggingEnabledStateMonitor(context);
-        adbPermissionCheck = new AdbPermissionCheck(context);
+        adbPermissionCheck = new AdbPermissionCheck();
 
         developerOptionsMonitor.subscribe(developerOptionsChanged);
         networkDebuggingMonitor.subscribe(networkDebuggingChanged);

@@ -1,7 +1,5 @@
 package samuelpalmer.ratesync.processes.service;
 
-import android.content.Context;
-
 import com.tananaev.adblib.AdbConnection;
 import com.tananaev.adblib.AdbStream;
 
@@ -19,11 +17,11 @@ public class ShellCommandRunner {
     /**
      * Runs the given shell command through ADB. Returns all output text from the command.
      */
-    public static String run(Context context, String shellCommand) {
+    public static String run(String shellCommand) {
         AtomicReference<String> commandOutput = new AtomicReference<>();
         CountDownLatch latch = new CountDownLatch(1);
 
-        AdbBackgroundConnection backgroundConnection = new AdbBackgroundConnection(context, new AdbBackgroundConnection.ConnectionCallbacks() {
+        AdbBackgroundConnection backgroundConnection = new AdbBackgroundConnection(new AdbBackgroundConnection.ConnectionCallbacks() {
             @Override
             public void onConnected(AdbConnection connection) {
                 // Send ADB command

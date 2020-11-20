@@ -1,6 +1,5 @@
 package samuelpalmer.ratesync.adb;
 
-import android.content.Context;
 import android.net.TrafficStats;
 import android.os.Handler;
 import android.os.Looper;
@@ -85,18 +84,14 @@ public class AdbBackgroundConnection extends State {
 
     private final Handler handler;
     private final ConnectionCallbacks connectionCallbacks;
-    private final AdbCrypto adbCrypto;
 
-    @Nullable
     private Thread thread;
-
     private volatile boolean isRunning;
 
     @MainThread
-    public AdbBackgroundConnection(Context context, ConnectionCallbacks connectionCallbacks) {
+    public AdbBackgroundConnection(ConnectionCallbacks connectionCallbacks) {
         this.connectionCallbacks = connectionCallbacks;
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
-        adbCrypto = AdbCryptoStore.getAdbCrypto(context);
     }
 
     @MainThread
@@ -105,7 +100,7 @@ public class AdbBackgroundConnection extends State {
         isRunning = true;
 
         Log.d(TAG, "Starting background connection thread");
-        thread = new Thread(() -> monitorLogStream(adbCrypto, connectionCallbacks), getClass().getSimpleName());
+        thread = new Thread(() -> monitorLogStream(connectionCallbacks), getClass().getSimpleName());
         thread.start();
     }
 
@@ -142,7 +137,10 @@ public class AdbBackgroundConnection extends State {
      * won't let us do network IO on the main thread
      */
     @WorkerThread
-    private void monitorLogStream(AdbCrypto crypto, ConnectionCallbacks connectionCallbacks) {
+    private void monitorLogStream(ConnectionCallbacks connectionCallbacks) {
+        // Fetching the key-pair in the worker thread since it can be slow
+        AdbCrypto crypto = AdbCryptoStore.getAdbCrypto();
+
         Log.d(TAG, "Connecting to ADB server");
 
         // Connect to ADB server

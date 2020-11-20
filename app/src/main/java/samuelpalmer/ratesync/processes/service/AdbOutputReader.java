@@ -47,7 +47,7 @@ public class AdbOutputReader extends State {
         this.shellCommand = shellCommand;
         this.listener = listener;
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
-        backgroundConnection = new AdbBackgroundConnection(context, connectionListener);
+        backgroundConnection = new AdbBackgroundConnection(connectionListener);
     }
 
     @MainThread

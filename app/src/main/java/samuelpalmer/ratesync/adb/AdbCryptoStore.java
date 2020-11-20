@@ -1,12 +1,12 @@
 package samuelpalmer.ratesync.adb;
 
-import android.content.Context;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
 import android.util.Log;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.WorkerThread;
 
 import com.tananaev.adblib.AdbBase64;
 import com.tananaev.adblib.AdbCrypto;
@@ -45,9 +45,17 @@ public class AdbCryptoStore {
     private static final String KEY_STORE_ALIAS = "adb";
 
     @Nullable
-    private static AdbCrypto adbCrypto;
+    private static volatile AdbCrypto adbCrypto;
 
-    public synchronized static AdbCrypto getAdbCrypto(Context context) {
+    /**
+     * Fetches this app's RSA key-pair, or creates one if it doesn't exist.
+     * The key-pair will be the same across app restarts and device restarts.
+     * Note that this may take a couple of seconds to run, particularly if the
+     * key-pair is generated for the first time, so you should not call this
+     * from the main thread.
+     */
+    @WorkerThread
+    public synchronized static AdbCrypto getAdbCrypto() {
         if (adbCrypto != null)
             return adbCrypto;
 
@@ -57,7 +65,7 @@ public class AdbCryptoStore {
         // will be unused and the user will then also need to authorise the second one. So we are
         // using a semaphore to ensure only one process does this at a time.
 
-        try (Semaphore semaphore = new Semaphore(context, "adbcrypto", 10000)) {
+        try (Semaphore ignored = new Semaphore("adbcrypto", 10000)) {
             KeyPair keyPair = fetchKeyPair();
             if (keyPair == null) {
                 Log.i(TAG, "Creating ADB key-pair");

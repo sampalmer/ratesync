@@ -245,7 +245,7 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
                 case CLOSING_ACTIVITY:
                     if (newActivity.getPackageName().equals(sessionPackage)) {
                         Log.i(TAG, "Returned to media app without session. Resuming playback.");
-                        String commandOutput = ShellCommandRunner.run(context, "media dispatch play");
+                        String commandOutput = ShellCommandRunner.run("media dispatch play");
                         if (commandOutput != null && !commandOutput.isEmpty())
                             throw new RuntimeException("Got unexpected response from play command: " + commandOutput);
 

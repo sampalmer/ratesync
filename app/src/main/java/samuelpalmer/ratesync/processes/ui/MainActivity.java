@@ -47,7 +47,7 @@ public class MainActivity extends FragmentActivity {
         prefs = ApplicationSettings.getSharedPreferences(this);
         serviceSettingListener = new AppSettingMonitor(this, ApplicationSettings.KEY_ENABLED);
         allPermissionsMonitor = new AllPermissionsMonitor(this);
-        adbPermissionCheck = new AdbPermissionCheck(this);
+        adbPermissionCheck = new AdbPermissionCheck();
         adbPermissionCheck.onResult.subscribe(gotPermissionStatus);
 
         statusSection = findViewById(R.id.app_section_status);

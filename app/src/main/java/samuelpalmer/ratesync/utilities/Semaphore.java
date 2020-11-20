@@ -1,9 +1,10 @@
 package samuelpalmer.ratesync.utilities;
 
-import android.content.Context;
 import android.net.LocalServerSocket;
 
 import java.io.IOException;
+
+import samuelpalmer.ratesync.BuildConfig;
 
 /**
  * Provides mutual exclusion for multiple processes and/or threads. Note that this class itself
@@ -15,11 +16,11 @@ public class Semaphore implements AutoCloseable {
     private LocalServerSocket lock;
 
     /**
-     * @param name Uniquely identifies the lock within this app
+     * @param lockName Uniquely identifies the lock within this app
      */
-    public Semaphore(Context context, String name, long timeoutMillis) {
+    public Semaphore(String lockName, long timeoutMillis) {
         long timeout = System.currentTimeMillis() + timeoutMillis;
-        String globalName = context.getPackageName() + ":" + name;
+        String globalName = BuildConfig.APPLICATION_ID + ":" + lockName;
 
         do {
             try {
