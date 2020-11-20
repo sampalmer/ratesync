@@ -26,8 +26,13 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
 
     /**
      * How long to wait for the display to change refresh rates before going back to the media app
-     * and resuming playback. The exact time required depends on the user's Android TV device, AV
-     * receiver, and display, among other things.
+     * and resuming playback.
+     *
+     * This serves two purposes:
+     * 1. Ensures playback doesn't start until the display has come back on
+     * 2. Prevents crashes in streaming apps
+     *
+     * The exact time required depends on the user's Android TV device, AV receiver, display, and media app
      */
     private static final int REFRESH_SWITCH_DURATION_MILLIS = 7500;
 
