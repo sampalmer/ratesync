@@ -17,7 +17,7 @@ RUN apt-get --quiet install --yes wget apt-utils unzip lib32stdc++6 lib32z1 buil
 RUN apt-get --quiet install --yes vim-common
 # install Android SDK
 RUN wget --quiet --output-document=android-commandlinetools.zip https://dl.google.com/android/repository/commandlinetools-linux-6858069_latest.zip
-RUN unzip -q android-commandlinetools.zip "cmdline-tools/*" "/android-sdk-linux/cmdline-tools/latest"
+RUN unzip -q android-commandlinetools.zip "cmdline-tools/*" -d "/android-sdk-linux/cmdline-tools/latest"
 RUN yes | sdkmanager --install "build-tools;${ANDROID_BUILD_TOOLS}" "platforms;android-${ANDROID_COMPILE_SDK}"
 # install FastLane
 COPY Gemfile.lock .
