@@ -26,6 +26,8 @@ RUN echo y | android-sdk-linux/tools/android --silent update sdk --no-ui --all -
 RUN echo y | android-sdk-linux/tools/android --silent update sdk --no-ui --all --filter extra-android-m2repository
 RUN echo y | android-sdk-linux/tools/android --silent update sdk --no-ui --all --filter extra-google-google_play_services
 RUN echo y | android-sdk-linux/tools/android --silent update sdk --no-ui --all --filter extra-google-m2repository
+# accept licences
+yes | ~/Android/Sdk/tools/bin/sdkmanager --licenses
 # install FastLane
 COPY Gemfile.lock .
 COPY Gemfile .
