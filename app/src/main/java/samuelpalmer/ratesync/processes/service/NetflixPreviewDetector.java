@@ -52,11 +52,8 @@ public class NetflixPreviewDetector extends EventRegistrarAdaptor {
         /** Video appears to have been paused by us, so we are waiting to confirm it isn't just transitioning into stopped state */
         HOLDING_PAUSE,
 
-        /** We have successfully paused the video and are now attempting to resume playback so we don't interrupt the user */
-        RESUMING_PLAYBACK,
-
-        /** We have switched the refresh rate and no longer need to do anything */
-        REFRESH_RATE_SET,
+        /** We have confirmed the video is not a preview, so we no longer need to do anything */
+        DETECTION_COMPLETE,
     }
 
     public NetflixPreviewDetector(Context context, MediaController mediaSession) {
@@ -104,7 +101,7 @@ public class NetflixPreviewDetector extends EventRegistrarAdaptor {
                 return;
             }
 
-            if (detectionState == DetectionState.REFRESH_RATE_SET) {
+            if (detectionState == DetectionState.DETECTION_COMPLETE) {
                 // We've finished our work, so key-presses are inconsequential for us now
                 return;
             }
@@ -178,9 +175,6 @@ public class NetflixPreviewDetector extends EventRegistrarAdaptor {
                 }
 
                 break;
-            case RESUMING_PLAYBACK:
-                checkIfResumingComplete(playbackState);
-                break;
         }
     }
 
@@ -215,31 +209,13 @@ public class NetflixPreviewDetector extends EventRegistrarAdaptor {
             if (detectionState != DetectionState.HOLDING_PAUSE)
                 throw new RuntimeException("Got pause hold complete callback while, but we're in state " + detectionState.name());
 
-            Log.i(TAG, "Pause held for " + PAUSE_HOLD_TIME_MILLIS + "ms. Playback is not a preview. Resuming playback.");
-            // Netflix sometimes exits the video if we switch mode while paused, so we need to either resume or restart the session altogether
-            detectionState = DetectionState.RESUMING_PLAYBACK;
+            Log.i(TAG, "Pause held for " + PAUSE_HOLD_TIME_MILLIS + "ms. Playback is not a preview.");
 
-            PlaybackState playbackState = mediaSession.getPlaybackState();
-
-            // Only sending the play command when necessary since it can have side effects such as opening the selected item in Netflix
-            if (playbackState.getState() == PlaybackState.STATE_PAUSED)
-                mediaSession.getTransportControls().play();
-
-            // Sometimes Netflix resumes playback after we pause it, so we might already be resumed
-            checkIfResumingComplete(playbackState);
-        }
-    };
-
-    private void checkIfResumingComplete(PlaybackState playbackState) {
-        if (detectionState != DetectionState.RESUMING_PLAYBACK)
-            throw new IllegalStateException("In state " + detectionState.name());
-
-        if (playbackState.getState() == PlaybackState.STATE_PLAYING) {
-            Log.i(TAG, "Playback resumed. Finished detecting normal playback.");
+            // Leaving the video paused since we're about to switch out of the app to change the display mode
+            detectionState = DetectionState.DETECTION_COMPLETE;
             isPossiblyPreview = false;
-            detectionState = DetectionState.REFRESH_RATE_SET;
             report();
         }
-    }
+    };
 
 }
