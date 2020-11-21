@@ -47,7 +47,18 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
         if (isUpToDate)
             return currentSession;
         else {
-            List<MediaController> controllers = mediaSessionManager.getActiveSessions(notificationListener);
+            List<MediaController> controllers;
+
+            try {
+                controllers = mediaSessionManager.getActiveSessions(notificationListener);
+            } catch (SecurityException e) {
+                // The notification listener is not enabled, so we won't be able to do anything. We'll
+                // just ignore the error and proceed since permissions are handled at a higher level in
+                // the app.
+                Log.w(TAG, "Notification listener is not enabled. Could not get media sessions.", e);
+                return null;
+            }
+
             return controllers.isEmpty() ? null : controllers.get(0);
         }
     }
