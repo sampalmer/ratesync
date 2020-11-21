@@ -8,7 +8,6 @@ import android.system.OsConstants;
 import android.util.Log;
 
 import androidx.annotation.MainThread;
-import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 import androidx.core.os.HandlerCompat;
 
@@ -41,7 +40,7 @@ public class AdbBackgroundConnection extends State {
      * delay as "bad" so that the user has to give us permanent auth, which is the only way we
      * can make the connection work reliably every time.
      */
-    private static final int TIMEOUT_CONNECT_MILLIS = 200;
+    private static final int TIMEOUT_CONNECT_MILLIS = 500;
 
     /**
      * Maximum time allowed for the connection thread to finish after we request it to, in milliseconds.
