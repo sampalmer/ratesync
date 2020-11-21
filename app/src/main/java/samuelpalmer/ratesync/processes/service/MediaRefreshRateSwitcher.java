@@ -1,19 +1,18 @@
 package samuelpalmer.ratesync.processes.service;
 
 import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.media.AudioManager;
 import android.media.session.MediaController;
 import android.media.session.PlaybackState;
-import android.os.Handler;
-import android.os.Looper;
 import android.util.Log;
 
-import androidx.core.os.HandlerCompat;
-
-import samuelpalmer.ratesync.utilities.FieldConstants;
 import samuelpalmer.ratesync.processes.ui.RefreshRateSwitcherActivity;
+import samuelpalmer.ratesync.utilities.FieldConstants;
 import samuelpalmer.ratesync.utilities.eventhandling.EventHandler;
 import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrarAdaptor;
 
@@ -24,23 +23,10 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
 
     private static final String TAG = MediaRefreshRateSwitcher.class.getSimpleName();
 
-    /**
-     * How long to wait for the display to change refresh rates before going back to the media app
-     * and resuming playback.
-     *
-     * This serves two purposes:
-     * 1. Ensures playback doesn't start until the display has come back on
-     * 2. Prevents crashes in streaming apps
-     *
-     * The exact time required depends on the user's Android TV device, AV receiver, display, and media app
-     */
-    private static final int REFRESH_SWITCH_DURATION_MILLIS = 7500;
-
     private final Context context;
     private final PlaybackMonitor playbackMonitor;
     private final RefreshRateOverrider refreshRateOverrider;
     private final float targetFrameRateFps;
-    private final Handler handler;
     private final ActivityMonitor activityMonitor;
 
     private State state;
@@ -70,7 +56,6 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
         this.refreshRateOverrider = refreshRateOverrider;
         this.targetFrameRateFps = targetFrameRateFps;
         activityMonitor = new ActivityMonitor(context);
-        handler = HandlerCompat.createAsync(Looper.getMainLooper());
     }
 
     public State getState() {
@@ -87,6 +72,7 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
 
         playbackMonitor.subscribe(sessionChanged);
         activityMonitor.subscribe(activityChanged);
+        context.registerReceiver(gotHdmiPlugEvent, new IntentFilter(AudioManager.ACTION_HDMI_AUDIO_PLUG));
 
         // We'll attempt to pause playback in case it takes a while for the activity to launch
         Log.d(TAG, "Sending pause command");
@@ -112,10 +98,10 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
             refreshRateOverrider.updateRefreshRateForFrameRate(null);
 
         state = State.NOT_STARTED;
-        handler.removeCallbacks(finishedSwitchingRefreshRate);
 
         RefreshRateSwitcherActivity.requestFinish(context);
 
+        context.unregisterReceiver(gotHdmiPlugEvent);
         activityMonitor.unsubscribe(activityChanged);
         playbackMonitor.unsubscribe(sessionChanged);
 
@@ -144,7 +130,6 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
                         state = State.SWITCHING_REFRESH_RATE;
                         currentSession = null;
                         refreshRateOverrider.updateRefreshRateForFrameRate(targetFrameRateFps);
-                        handler.postDelayed(finishedSwitchingRefreshRate, REFRESH_SWITCH_DURATION_MILLIS);
                     }
 
                     break;
@@ -196,7 +181,7 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
         if (state != State.STARTING_ACTIVITY)
             throw new IllegalStateException("Not in " + State.STARTING_ACTIVITY.name() + " state");
 
-        Intent intent = new Intent(context, RefreshRateSwitcherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        Intent intent = new Intent(context, RefreshRateSwitcherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         PendingIntent pendingIntent = PendingIntent.getActivity(context, PendingIntentIds.REFRESH_RATE_SWITCH, intent, PendingIntentIds.PENDING_INTENT_FLAGS);
 
         // Using a PendingIntent works around the issue where pressing the home button causes a delay in activity starts (https://issuetracker.google.com/issues/36910222)
@@ -208,13 +193,23 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
         }
     }
 
-    private final Runnable finishedSwitchingRefreshRate = new Runnable() {
+    private final BroadcastReceiver gotHdmiPlugEvent = new BroadcastReceiver() {
         @Override
-        public void run() {
-            if (state != State.SWITCHING_REFRESH_RATE)
-                throw new IllegalStateException("Got finished switching refresh rate callback, but in state " + state.name());
+        public void onReceive(Context context, Intent intent) {
+            int plugState = intent.getIntExtra(AudioManager.EXTRA_AUDIO_PLUG_STATE, -1);
+            if (plugState == -1)
+                throw new RuntimeException("Got HDMI plug event without plug state");
 
-            Log.i(TAG, "Finishing activity");
+            if (plugState == 0)
+                // We're only interested in plug events
+                return;
+
+            if (state != State.SWITCHING_REFRESH_RATE) {
+                Log.w(TAG, "Got HDMI plug event when not switching refresh rate. Ignoring.");
+                return;
+            }
+
+            Log.i(TAG, "Display is back online. Finishing activity");
             RefreshRateSwitcherActivity.requestFinish(context);
             state = State.CLOSING_ACTIVITY;
         }
