@@ -19,22 +19,22 @@ platform :android do
 
   desc "Builds the debug code"
   lane :buildDebug do
-    gradle(task: "assembleDebug")
+    gradle(task: "app:assembleDebug")
   end
 
   desc "Builds the release code"
   lane :buildRelease do
-    gradle(task: "bundleRelease")
+    gradle(task: "app:bundleRelease")
   end
 
   desc "Runs all the tests"
   lane :test do
-    gradle(task: "test")
+    gradle(task: "app:test")
   end
 
   desc "Submit a new Internal Build to Play Store"
   lane :internal do
-    upload_to_play_store(track: 'internal', aab: 'app/release/app-release.aab')
+    upload_to_play_store(track: 'internal', aab: 'app/build/outputs/bundle/release/app-release.aab')
   end
 
   desc "Promote Internal to Alpha"

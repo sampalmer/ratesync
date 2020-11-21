@@ -54,7 +54,6 @@ ensureContainer:
   artifacts:
     paths:
       - app/build/outputs
-      - app/release
 
 buildDebug:
   extends: .build_job
