@@ -65,6 +65,7 @@
             android:stateNotNeeded="true"
             android:clearTaskOnLaunch="true"
             android:process="@string/process_ui"
+            android:theme="@style/Switcher"
             />
 
         <activity

@@ -35,7 +35,6 @@ public class RefreshRateSwitcherActivity extends Activity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_switching);
 
         IntentFilter filter = new IntentFilter();
         filter.addAction(makeBroadcastAction(this));
@@ -72,6 +71,10 @@ public class RefreshRateSwitcherActivity extends Activity {
 
             Log.i(TAG, "Received request to finish activity. Finishing.");
             finish();
+
+            // Not animating when we transition back into the media app so we'll make things a bit
+            // faster for the user
+            overridePendingTransition(0, 0);
         }
     };
 

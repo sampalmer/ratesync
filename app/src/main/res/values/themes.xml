@@ -2,5 +2,22 @@
 
     <style name="Theme.Ratesync" parent="@style/Theme.Leanback" />
     <style name="Theme.Ratesync.LeanbackWizard" parent="Theme.Leanback.GuidedStep" />
+    <style name="Switcher">
+        <item name="android:windowIsTranslucent">false</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowDisablePreview">false</item>
+
+        <!-- This prevents the status bar from animating out when this activity closes. -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+
+        <!-- This ensures the activity doesn't appear as solid-white while it loads. -->
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoDisplay">false</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+
+        <!-- This prevents the navigation bar from flickering -->
+        <item name="android:windowTranslucentNavigation">true</item>
+    </style>
 
 </resources>
