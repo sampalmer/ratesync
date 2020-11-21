@@ -33,6 +33,7 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
     private final Handler handler;
     private final ComponentName notificationListener;
 
+    private boolean isUpToDate = false;
     private MediaController currentSession;
 
     public PlaybackMonitor(Context context) {
@@ -43,7 +44,12 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
 
     @Nullable
     public MediaController getCurrentSession() {
-        return currentSession;
+        if (isUpToDate)
+            return currentSession;
+        else {
+            List<MediaController> controllers = mediaSessionManager.getActiveSessions(notificationListener);
+            return controllers.isEmpty() ? null : controllers.get(0);
+        }
     }
 
     @Override
@@ -63,6 +69,7 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
     @Override
     protected void unsubscribeFromAdaptee() {
         mediaSessionManager.removeOnActiveSessionsChangedListener(sessionsChangedListener);
+        isUpToDate = false;
     }
     
     private final MediaSessionManager.OnActiveSessionsChangedListener sessionsChangedListener = new MediaSessionManager.OnActiveSessionsChangedListener() {
@@ -168,6 +175,7 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
                 // corresponds to the same session, so won't report that as a change
                 if (!ObjectExtensions.areEqual(currentSessionToken, newSessionToken)) {
                     currentSession = newSession;
+                    isUpToDate = true;
                     report();
                 }
             }

@@ -75,6 +75,9 @@ public class AutoRefreshRateService extends Service {
         refreshRateOverrider.ensureStarted();
         playbackMonitor.subscribe(mediaSessionChanged);
         appDisabler.ensureStarted();
+
+        // We might already be in a media session, so we'll take a look straight away
+        mediaSessionChanged.update();
     }
 
     @Override
@@ -112,8 +115,11 @@ public class AutoRefreshRateService extends Service {
             switch (state) {
                 case IDLE:
                     if (newSession == null) {
-                        Log.i(TAG, "Session ended");
-                        resetSession();
+                        if (currentSession != null) {
+                            Log.i(TAG, "Session ended");
+                            resetSession();
+                        }
+
                         return;
                     }
 
