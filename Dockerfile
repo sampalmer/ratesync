@@ -8,7 +8,7 @@ ENV ANDROID_COMPILE_SDK "30"
 ENV ANDROID_BUILD_TOOLS "30.0.2"
 
 ENV ANDROID_HOME /android-sdk-linux
-ENV PATH="${PATH}:/android-sdk-linux/platform-tools/:/android-sdk-linux/cmdline-tools/latest/"
+ENV PATH="${PATH}:/android-sdk-linux/platform-tools/:/android-sdk-linux/cmdline-tools/latest/bin/"
 
 # install OS packages
 RUN apt-get --quiet update --yes
@@ -17,7 +17,11 @@ RUN apt-get --quiet install --yes wget apt-utils unzip lib32stdc++6 lib32z1 buil
 RUN apt-get --quiet install --yes vim-common
 # install Android SDK
 RUN wget --quiet --output-document=android-commandlinetools.zip https://dl.google.com/android/repository/commandlinetools-linux-6858069_latest.zip
-RUN unzip -q android-commandlinetools.zip "cmdline-tools/*" -d "/android-sdk-linux/cmdline-tools/latest"
+RUN unzip -q android-commandlinetools.zip
+RUN rm android-commandlinetools.zip
+RUN mkdir -p /android-sdk-linux/cmdline-tools/latest
+RUN mv cmdline-tools/* /android-sdk-linux/cmdline-tools/latest/
+RUN rm -r cmdline-tools
 RUN yes | sdkmanager --install "build-tools;${ANDROID_BUILD_TOOLS}" "platforms;android-${ANDROID_COMPILE_SDK}"
 # install FastLane
 COPY Gemfile.lock .
