@@ -82,6 +82,11 @@ public class AutoRefreshRateService extends Service {
         super.onDestroy();
         Log.i(TAG, "Destroyed");
 
+        if (rateSwitcher != null) {
+            rateSwitcher.unsubscribe(rateSwitchStateChanged);
+            rateSwitcher = null;
+        }
+
         resetSession();
 
         state = State.DESTROYED;
