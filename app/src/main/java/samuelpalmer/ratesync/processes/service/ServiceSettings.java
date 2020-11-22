@@ -26,6 +26,6 @@ public abstract class ServiceSettings {
     /**
      * Used for upgrading settings data when upgrading to a newer version of the app.
      */
-    public static final String KEY_APP_VERSION = "appVersion";
+    public static final String KEY_SETTINGS_VERSION = "version";
 
 }

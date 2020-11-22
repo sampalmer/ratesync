@@ -4,7 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 /**
- * A single upgrade script for a particular version of the app
+ * A single upgrade script for a particular settings version
  */
 @SuppressWarnings("EmptyMethod")
 class Migration {
