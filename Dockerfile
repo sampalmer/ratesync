@@ -26,5 +26,5 @@ RUN yes | sdkmanager --install "build-tools;${ANDROID_BUILD_TOOLS}" "platforms;a
 # install FastLane
 COPY Gemfile.lock .
 COPY Gemfile .
-RUN gem install bundler -v 1.16.6
+RUN gem install bundler
 RUN bundle install
