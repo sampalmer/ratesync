@@ -67,7 +67,16 @@ buildRelease:
   environment:
     name: production
 
-testDebug:
+lint:
+  image: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
+  stage: test
+  dependencies:
+    - buildDebug
+  script:
+    - chmod +x gradlew
+    - bundle exec fastlane lint
+
+test:
   image: $CI_REGISTRY_IMAGE:$CI_COMMIT_REF_SLUG
   stage: test
   dependencies:
