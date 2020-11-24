@@ -12,6 +12,9 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 
 import samuelpalmer.ratesync.R;
+import samuelpalmer.ratesync.processes.service.preview.PreviewDetector;
+import samuelpalmer.ratesync.profile.AppProfile;
+import samuelpalmer.ratesync.profile.AppProfiles;
 import samuelpalmer.ratesync.utilities.eventhandling.EventHandler;
 
 /**
@@ -28,7 +31,7 @@ public class AutoRefreshRateService extends Service {
 
     private Float frameRate;
     private MediaController currentSession;
-    private NetflixPreviewDetector previewDetector;
+    private PreviewDetector previewDetector;
     private MediaRefreshRateSwitcher rateSwitcher;
 
     private boolean isPossiblyPreview = true;
@@ -123,13 +126,8 @@ public class AutoRefreshRateService extends Service {
                         return;
                     }
 
-                    if (newSession.getPackageName().equals("com.netflix.ninja")) {
-                        Log.i(TAG, "Got media session. Starting detection.");
-                        startDetection(newSession);
-                    } else {
-                        Log.i(TAG, "Got session for unsupported package: " + newSession.getPackageName() + ". Ignoring.");
-                        currentSession = newSession;
-                    }
+                    Log.i(TAG, "Got media session. Starting detection.");
+                    startDetection(newSession);
 
                     break;
                 case DETECTING:
@@ -173,14 +171,25 @@ public class AutoRefreshRateService extends Service {
     };
 
     private void startDetection(MediaController newSession) {
+        if (state != State.IDLE)
+            throw new IllegalStateException("Got start detection, but in state " + state.name() + " instead of " + State.IDLE.name());
+
         if (newSession == null)
             throw new IllegalArgumentException("New session must not be null");
 
-        state = State.DETECTING;
         currentSession = newSession;
-        previewDetector = new NetflixPreviewDetector(AutoRefreshRateService.this, newSession);
+
+        AppProfile appProfile = AppProfiles.getProfileForPackage(newSession.getPackageName());
+        if (appProfile == null) {
+            Log.i(TAG, "Got session for unsupported package: " + newSession.getPackageName() + ". Ignoring.");
+            return;
+        }
+
+        state = State.DETECTING;
+        previewDetector = appProfile.getPreviewType().createDetector(AutoRefreshRateService.this, newSession);
         previewDetector.subscribe(previewStatusChanged);
         isPossiblyPreview = previewDetector.isPossiblyPreview();
+        previewStatusChanged.update(); // Just in case detection is instantaneous
     }
 
     private void resetSession() {
@@ -201,11 +210,6 @@ public class AutoRefreshRateService extends Service {
     private final EventHandler gotFrameRate = new EventHandler() {
         @Override
         public void update() {
-            if (currentSession == null) {
-                Log.w(TAG, "Got frame rate outside of media session. Ignoring.");
-                return;
-            }
-
             //noinspection ConstantConditions
             float newFrameRate = frameRateMonitor.getFrameRate();
             if (frameRate != null) {
@@ -215,7 +219,8 @@ public class AutoRefreshRateService extends Service {
 
             frameRate = newFrameRate;
 
-            Log.i(TAG, "Got frame rate " + AutoRefreshRateService.this.frameRate + " Hz for media session");
+            // We get this notification just *after* the session starts in Netflix, but just *before* it starts in YouTube
+            Log.i(TAG, "Got frame rate " + AutoRefreshRateService.this.frameRate + " Hz");
             somethingChanged();
         }
     };

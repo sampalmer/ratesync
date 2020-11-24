@@ -1,4 +1,4 @@
-package samuelpalmer.ratesync.processes.service;
+package samuelpalmer.ratesync.processes.service.preview;
 
 import android.content.Context;
 import android.media.session.MediaController;
@@ -10,13 +10,17 @@ import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.core.os.HandlerCompat;
 
+import samuelpalmer.ratesync.processes.service.KeyEventListener;
 import samuelpalmer.ratesync.utilities.FieldConstants;
 import samuelpalmer.ratesync.utilities.eventhandling.EventHandler;
-import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrarAdaptor;
 
-public class NetflixPreviewDetector extends EventRegistrarAdaptor {
+/**
+ * Detects previews by attempting to pause playback. If the pause succeeds, then the video is not
+ * a preview. Otherwise it is.
+ */
+class PausePreviewDetector extends PreviewDetector {
 
-    private static final String TAG = NetflixPreviewDetector.class.getSimpleName();
+    private static final String TAG = PausePreviewDetector.class.getSimpleName();
 
     private static final FieldConstants<PlaybackState> playbackStates = new FieldConstants<>(PlaybackState.class, "STATE_");
 
@@ -56,14 +60,14 @@ public class NetflixPreviewDetector extends EventRegistrarAdaptor {
         DETECTION_COMPLETE,
     }
 
-    public NetflixPreviewDetector(Context context, MediaController mediaSession) {
+    public PausePreviewDetector(Context context, MediaController mediaSession) {
         this.mediaSession = mediaSession;
         this.detectionState = DetectionState.NOT_STARTED;
         handler = HandlerCompat.createAsync(Looper.getMainLooper());
         keyEventListener = new KeyEventListener(context);
     }
 
-    /** Returns <c>true</c> if the media session is playing a preview or if we are still working it out, or otherwise <c>false</c> */
+    @Override
     public boolean isPossiblyPreview() {
         if (!hasSubscriptions())
             throw new IllegalStateException("Not subscribed");
