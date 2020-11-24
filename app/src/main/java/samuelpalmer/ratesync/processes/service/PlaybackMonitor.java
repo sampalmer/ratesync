@@ -185,6 +185,7 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
                 // Sometimes the MediaController instance changes but has the same token and
                 // corresponds to the same session, so won't report that as a change
                 if (!ObjectExtensions.areEqual(currentSessionToken, newSessionToken)) {
+                    Log.i(TAG, "Session changed to " + newSessionToken);
                     currentSession = newSession;
                     isUpToDate = true;
                     report();
