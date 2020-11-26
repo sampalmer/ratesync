@@ -15,7 +15,10 @@
    version="1.1"
    id="svg5177"
    inkscape:version="0.92.4 (5da689c313, 2019-01-14)"
-   sodipodi:docname="playstore-tv-banner.svg">
+   sodipodi:docname="playstore-tv-banner.svg"
+   inkscape:export-filename="C:\Users\sampa\StudioProjects\ratesync\storelisting\playstore-tv-banner.png"
+   inkscape:export-xdpi="96"
+   inkscape:export-ydpi="96">
   <defs
      id="defs5171" />
   <sodipodi:namedview
@@ -26,8 +29,8 @@
      inkscape:pageopacity="1"
      inkscape:pageshadow="2"
      inkscape:zoom="0.70710678"
-     inkscape:cx="530.7646"
-     inkscape:cy="449.71959"
+     inkscape:cx="601.87709"
+     inkscape:cy="338.25589"
      inkscape:document-units="px"
      inkscape:current-layer="layer1"
      showgrid="false"
@@ -67,7 +70,7 @@
         <dc:format>image/svg+xml</dc:format>
         <dc:type
            rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
-        <dc:title></dc:title>
+        <dc:title />
       </cc:Work>
     </rdf:RDF>
   </metadata>
@@ -85,7 +88,7 @@
        y="106.49998" />
     <g
        id="g834"
-       transform="matrix(1.6937491,0,0,1.6937491,98.780032,-260.96106)">
+       transform="matrix(3.9158326,0,0,3.9158326,6.2189069,-868.00646)">
       <g
          transform="matrix(0.66145833,0,0,0.66145833,3.9356771,265.24998)"
          id="g5758">
