@@ -12,10 +12,7 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Preserving original code structure to make it easier to analyse logs and stack traces.
+# This might make the app build larger, but that's ok because it's normal for Android TV devices
+# to download or store a lot of data.
+-dontobfuscate
