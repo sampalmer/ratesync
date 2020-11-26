@@ -162,9 +162,8 @@ public class PlaybackMonitor extends EventRegistrarAdaptor {
                     dump.append(", ");
 
                     PlaybackState playbackState = controller.getPlaybackState();
-                    String formattedPlaybackState = formatPlaybackState(playbackState);
                     dump.append("playbackState=");
-                    dump.append(formattedPlaybackState);
+                    dump.append(playbackState == null ? "null" : formatPlaybackState(playbackState));
                     dump.append(", ");
 
                     MediaSession.Token sessionToken = controller.getSessionToken();
