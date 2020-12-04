@@ -47,14 +47,14 @@ public class AdbBackgroundConnection extends State {
      * The connection thread and callback are expected to handle the interruption and finish up,
      * so something has probably gone wrong if this timeout is hit.
      */
-    private static final int TIMEOUT_CONNECTION_CLOSE_MILLIS = 5000;
+    private static final int TIMEOUT_CONNECTION_CLOSE_MILLIS = 10000;
 
     /**
      * Maximum time allowed for the network socket to connect to the ADB server, in milliseconds.
      * The connection should be instant since the server runs on the local machine,
      * so something has probably gone wrong if this timeout is hit.
      */
-    private static final int TIMEOUT_SOCKET_CONNECTION_MILLIS = 5000;
+    private static final int TIMEOUT_SOCKET_CONNECTION_MILLIS = 2500;
 
     public interface ConnectionCallbacks {
         /**
@@ -137,46 +137,48 @@ public class AdbBackgroundConnection extends State {
      */
     @WorkerThread
     private void connect(ConnectionCallbacks connectionCallbacks) {
-        // Fetching the key-pair in the worker thread since it can be slow
-        AdbCrypto crypto = AdbCryptoStore.getAdbCrypto();
+        try {
+            // Fetching the key-pair in the worker thread since it can be slow
+            AdbCrypto crypto = AdbCryptoStore.getAdbCrypto();
 
-        Log.d(TAG, "Connecting to ADB server");
+            Log.d(TAG, "Connecting to ADB server");
 
-        // Connect to ADB server
-        try (Socket socket = new Socket()) {
-            // Setting tag to fix android.os.strictmode.UntaggedSocketViolation
-            TrafficStats.setThreadStatsTag(DATA_USAGE_TAG);
-            socket.connect(new InetSocketAddress("localhost", 5555), TIMEOUT_SOCKET_CONNECTION_MILLIS);
+            // Connect to ADB server
+            try (Socket socket = new Socket()) {
+                // Setting tag to fix android.os.strictmode.UntaggedSocketViolation
+                TrafficStats.setThreadStatsTag(DATA_USAGE_TAG);
+                socket.connect(new InetSocketAddress("localhost", 5555), TIMEOUT_SOCKET_CONNECTION_MILLIS);
 
-            try (AdbConnection connection = AdbConnection.create(socket, crypto)) {
-                // The ADB server may stop responding if auth is required, which will leave our
-                // thread hanging indefinitely, so we need to abort from the main thread if it looks
-                // to be taking too long
-                handler.postDelayed(connectTimedOut, TIMEOUT_CONNECT_MILLIS);
-                try {
-                    // This will prompt the user for ADB auth if they haven't granted permanent
-                    // authorisation
-                    connection.connect();
-                } finally {
-                    handler.removeCallbacks(connectTimedOut);
+                try (AdbConnection connection = AdbConnection.create(socket, crypto)) {
+                    // The ADB server may stop responding if auth is required, which will leave our
+                    // thread hanging indefinitely, so we need to abort from the main thread if it looks
+                    // to be taking too long
+                    handler.postDelayed(connectTimedOut, TIMEOUT_CONNECT_MILLIS);
+                    try {
+                        // This will prompt the user for ADB auth if they haven't granted permanent
+                        // authorisation
+                        connection.connect();
+                    } finally {
+                        handler.removeCallbacks(connectTimedOut);
+                    }
+
+                    // We'll check for an interruption before calling the callback to make sure the
+                    // callback isn't called while we're stopping
+                    if (Thread.interrupted())
+                        throw new InterruptedException("Interrupted after establishing ADB connection");
+
+                    Log.d(TAG, "Connected to ADB server");
+                    connectionCallbacks.onConnected(connection);
+
+                    // Note that we may not get to this line because the callback might throw an InterruptedException
                 }
-
-                // We'll check for an interruption before calling the callback to make sure the
-                // callback isn't called while we're stopping
-                if (Thread.interrupted())
-                    throw new InterruptedException("Interrupted after establishing ADB connection");
-
-                Log.d(TAG, "Connected to ADB server");
-                connectionCallbacks.onConnected(connection);
-
-                // Note that we may not get to this line because the callback might throw an InterruptedException
+            } catch (IOException e) {
+                if (isConnectionRefused(e)) {
+                    // Network debugging is probably switched off
+                    handler.post(connectionRefused);
+                } else
+                    throw new RuntimeException("ADB comms error", e);
             }
-        } catch (IOException e) {
-            if (isConnectionRefused(e)) {
-                // Network debugging is probably switched off
-                handler.post(connectionRefused);
-            } else
-                throw new RuntimeException("ADB comms error", e);
         } catch (InterruptedException e) {
             if (isRunning)
                 throw new RuntimeException("Got unexpected interruption in ADB server connection thread", e);

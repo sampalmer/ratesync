@@ -55,7 +55,7 @@ public class AdbCryptoStore {
      * from the main thread.
      */
     @WorkerThread
-    public synchronized static AdbCrypto getAdbCrypto() {
+    public synchronized static AdbCrypto getAdbCrypto() throws InterruptedException {
         if (adbCrypto != null)
             return adbCrypto;
 

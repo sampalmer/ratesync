@@ -18,7 +18,7 @@ public class Semaphore implements AutoCloseable {
     /**
      * @param lockName Uniquely identifies the lock within this app
      */
-    public Semaphore(String lockName, long timeoutMillis) {
+    public Semaphore(String lockName, long timeoutMillis) throws InterruptedException {
         long timeout = System.currentTimeMillis() + timeoutMillis;
         String globalName = BuildConfig.APPLICATION_ID + ":" + lockName;
 
@@ -26,10 +26,8 @@ public class Semaphore implements AutoCloseable {
             try {
                 lock = new LocalServerSocket(globalName);
             } catch (IOException e) {
-                try {
-                    //noinspection BusyWait
-                    Thread.sleep(1);
-                } catch (InterruptedException ignored) {}
+                //noinspection BusyWait
+                Thread.sleep(1);
 
                 if (System.currentTimeMillis() > timeout)
                     throw new RuntimeException("Locking took longer than " + timeoutMillis + "ms.");
