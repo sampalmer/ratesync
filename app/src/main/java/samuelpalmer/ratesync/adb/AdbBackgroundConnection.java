@@ -99,7 +99,7 @@ public class AdbBackgroundConnection extends State {
         isRunning = true;
 
         Log.d(TAG, "Starting background connection thread");
-        thread = new Thread(() -> monitorLogStream(connectionCallbacks), getClass().getSimpleName());
+        thread = new Thread(() -> connect(connectionCallbacks), getClass().getSimpleName());
         thread.start();
     }
 
@@ -136,7 +136,7 @@ public class AdbBackgroundConnection extends State {
      * won't let us do network IO on the main thread
      */
     @WorkerThread
-    private void monitorLogStream(ConnectionCallbacks connectionCallbacks) {
+    private void connect(ConnectionCallbacks connectionCallbacks) {
         // Fetching the key-pair in the worker thread since it can be slow
         AdbCrypto crypto = AdbCryptoStore.getAdbCrypto();
 
