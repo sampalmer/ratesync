@@ -156,12 +156,15 @@ public class MediaRefreshRateSwitcher extends EventRegistrarAdaptor {
                         } else {
                             currentSession = newSession;
 
-                            int playbackState = currentSession.getPlaybackState().getState();
-                            if (playbackState == PlaybackState.STATE_PLAYING) {
-                                Log.i(TAG, "Playback resumed");
-                            } else {
-                                Log.i(TAG, "Playback is " + new FieldConstants<>(PlaybackState.class, "STATE_").getName(playbackState) + ". Sending play command.");
+                            PlaybackState playbackState = currentSession.getPlaybackState();
+                            if (playbackState == null) {
+                                Log.w(TAG, "Unable to determine playback state. Assuming playback is stopped.");
                                 currentSession.getTransportControls().play();
+                            } else if (playbackState.getState() != PlaybackState.STATE_PLAYING) {
+                                Log.i(TAG, "Playback is " + new FieldConstants<>(PlaybackState.class, "STATE_").getName(playbackState.getState()) + ". Sending play command.");
+                                currentSession.getTransportControls().play();
+                            } else {
+                                Log.i(TAG, "Playback resumed");
                             }
 
                             state = State.COMPLETE;

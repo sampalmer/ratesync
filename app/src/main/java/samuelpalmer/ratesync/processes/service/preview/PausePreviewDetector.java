@@ -7,6 +7,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.os.HandlerCompat;
 
@@ -84,7 +85,8 @@ class PausePreviewDetector extends PreviewDetector {
         mediaSession.registerCallback(sessionStateChanged, handler);
 
         PlaybackState playbackState = mediaSession.getPlaybackState();
-        handlePlaybackState(playbackState);
+        if (playbackState != null)
+            handlePlaybackState(playbackState);
     }
 
     @Override
@@ -143,7 +145,7 @@ class PausePreviewDetector extends PreviewDetector {
 
     };
 
-    private void handlePlaybackState(PlaybackState playbackState) {
+    private void handlePlaybackState(@NonNull PlaybackState playbackState) {
         int playState = playbackState.getState();
 
         switch (detectionState) {
@@ -203,7 +205,9 @@ class PausePreviewDetector extends PreviewDetector {
             Log.i(TAG, "Resuming detection");
             detectionState = DetectionState.WAITING_FOR_PLAYBACK;
             PlaybackState playbackState = mediaSession.getPlaybackState();
-            handlePlaybackState(playbackState);
+
+            if (playbackState != null)
+                handlePlaybackState(playbackState);
         }
     };
 
