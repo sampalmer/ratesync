@@ -7,7 +7,7 @@ import android.os.StrictMode;
 import android.util.Log;
 
 import samuelpalmer.ratesync.processes.service.Notifications;
-import samuelpalmer.ratesync.processes.ui.SettingsServiceSync;
+import samuelpalmer.ratesync.processes.ui.ServiceStateSync;
 import samuelpalmer.ratesync.settings.Upgrader;
 
 @SuppressWarnings("FieldCanBeLocal") // Storing objects in fields to ensure they aren't garbage-collected, which can break some subscriptions
@@ -15,7 +15,7 @@ public class MainApplication extends Application {
 
     private static final String TAG = MainApplication.class.getSimpleName();
 
-    private SettingsServiceSync settingsServiceSync;
+    private ServiceStateSync serviceStateSync;
 
     @Override
     protected void attachBaseContext(Context base) {
@@ -61,8 +61,8 @@ public class MainApplication extends Application {
         if (!CurrentProcess.isServiceProcess(this)) {
             // Our process is just starting up, so we'll ensure the service is running if needed in
             // case it was killed by a device restart, app upgrade, crash, or the user
-            settingsServiceSync = new SettingsServiceSync(this);
-            settingsServiceSync.ensureStarted();
+            serviceStateSync = new ServiceStateSync(this);
+            serviceStateSync.ensureStarted();
         }
     }
 
