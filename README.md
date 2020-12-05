@@ -2,6 +2,10 @@
 
 Android TV app to automatically switch display refresh rate to match content frame rate for smoother video playback
 
+## Current status
+
+Working with Netflix only. May need a new maintainer to finish the project.
+
 ## Local development
 
 Prerequisites:
@@ -39,3 +43,7 @@ Ratesync stores persistent data in a few different places:
 | Application settings | `app.xml` | User preferences | Standard practice |
 | Service settings | `service.xml` | Persistent service state and cached copies of user preferences | Service might need to save data across process or device restarts, and Android [`SharedPreferences`](https://developer.android.com/reference/android/content/SharedPreferences) is not safe to share between processes |
 | ADB keys | [Android keystore](https://developer.android.com/training/articles/keystore) | RSA key-pair | To authenticate against the device's ADB server without storing the private key in plain-text |
+
+## Development notes
+
+There are lots of development notes in the Wiki
