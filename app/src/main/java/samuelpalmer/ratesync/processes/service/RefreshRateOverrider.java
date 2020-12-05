@@ -137,6 +137,7 @@ public class RefreshRateOverrider extends State {
         }
     }
 
+    @SuppressWarnings("RedundantSuppression")
     private float applyFrameRateToLayout(float frameRateFps) {
         // Checking the current display mode and available modes every time since both of these things could potentially have changed
         //noinspection deprecation
@@ -159,8 +160,6 @@ public class RefreshRateOverrider extends State {
             layout.preferredDisplayModeId = bestMode.getModeId();
             return bestMode.getRefreshRate();
         } else {
-            float currentDisplayRefreshRate = display.getRefreshRate();
-
             //noinspection deprecation
             float[] supportedRefreshRates = display.getSupportedRefreshRates();
 

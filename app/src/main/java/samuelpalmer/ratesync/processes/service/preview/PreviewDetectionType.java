@@ -3,6 +3,7 @@ package samuelpalmer.ratesync.processes.service.preview;
 import android.content.Context;
 import android.media.session.MediaController;
 
+@SuppressWarnings({"unused", "RedundantSuppression"})
 public enum PreviewDetectionType {
     NONE((context, session) -> new NullPreviewDetector()),
     PAUSE(PausePreviewDetector::new);

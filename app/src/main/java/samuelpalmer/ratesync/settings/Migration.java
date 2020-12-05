@@ -6,7 +6,7 @@ import android.content.SharedPreferences;
 /**
  * A single upgrade script for a particular settings version
  */
-@SuppressWarnings("EmptyMethod")
+@SuppressWarnings({"EmptyMethod", "unused", "RedundantSuppression"})
 class Migration {
 
     /**

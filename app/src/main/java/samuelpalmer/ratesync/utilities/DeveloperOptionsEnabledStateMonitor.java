@@ -15,6 +15,7 @@ import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrarAdaptor;
  */
 public class DeveloperOptionsEnabledStateMonitor extends EventRegistrarAdaptor {
 
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     private static final String TAG = DeveloperOptionsEnabledStateMonitor.class.getSimpleName();
 
     private final ContentResolver contentResolver;

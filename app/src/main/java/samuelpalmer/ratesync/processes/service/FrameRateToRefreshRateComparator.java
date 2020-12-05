@@ -14,6 +14,7 @@ public class FrameRateToRefreshRateComparator implements Comparator<Float> {
         this.frameRateFps = frameRateFps;
     }
 
+    @SuppressWarnings("RedundantSuppression")
     @Override
     public int compare(Float refreshRateHz1, Float refreshRateHz2) {
         float frameDropsPerSecond1 = frameRateFps - refreshRateHz1;

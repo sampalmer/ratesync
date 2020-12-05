@@ -10,8 +10,6 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 
-import samuelpalmer.ratesync.R;
-
 /**
  * Used to switch activity away from the activity that is currently playing media. This works around
  * issues that can occur if the refresh rate is switched while the media is playing.

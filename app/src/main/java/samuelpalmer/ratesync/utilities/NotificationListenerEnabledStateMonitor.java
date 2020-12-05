@@ -15,6 +15,7 @@ import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrarAdaptor;
 
 public class NotificationListenerEnabledStateMonitor extends EventRegistrarAdaptor {
 
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     private static final String TAG = NotificationListenerEnabledStateMonitor.class.getSimpleName();
     private static final String SETTING_ENABLED_NOTIFICATION_LISTENERS = "enabled_notification_listeners";
 

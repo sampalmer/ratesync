@@ -14,6 +14,7 @@ import samuelpalmer.ratesync.processes.service.AdbOutputReader;
  */
 class AdbLogcatReader extends LogcatReader {
 
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     private static final String TAG = AdbLogcatReader.class.getSimpleName();
 
     private AdbOutputReader adbOutputReader;

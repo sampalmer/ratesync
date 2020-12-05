@@ -4,6 +4,7 @@ import android.content.Context;
 
 import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrarAdaptor;
 
+@SuppressWarnings({"unused", "RedundantSuppression"})
 public class KeyEventListener extends EventRegistrarAdaptor {
 
     private static final String TAG = KeyEventListener.class.getSimpleName();

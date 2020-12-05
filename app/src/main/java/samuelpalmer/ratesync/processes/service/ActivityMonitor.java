@@ -36,6 +36,7 @@ public class ActivityMonitor extends EventRegistrarAdaptor {
             ACTIVITY_IN_FOREGROUND = UsageEvents.Event.MOVE_TO_FOREGROUND;
     }
 
+    @SuppressWarnings("unused")
     @SuppressLint("ObsoleteSdkInt")
     public static boolean isSupported() {
         // The OS settings app doesn't include a UI to enable usage access until Android TV 8.1.0.

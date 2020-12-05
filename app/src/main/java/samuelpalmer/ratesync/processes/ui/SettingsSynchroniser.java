@@ -41,21 +41,18 @@ public class SettingsSynchroniser extends State {
         prefs.unregisterOnSharedPreferenceChangeListener(preferenceChanged);
     }
 
-    private final SharedPreferences.OnSharedPreferenceChangeListener preferenceChanged = new SharedPreferences.OnSharedPreferenceChangeListener() {
-        @Override
-        public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-            if (!isStarted()) {
-                Log.w(TAG, "Got shared preference change while not started");
-                return;
-            }
+    private final SharedPreferences.OnSharedPreferenceChangeListener preferenceChanged = (sharedPreferences, key) -> {
+        if (!isStarted()) {
+            Log.w(TAG, "Got shared preference change while not started");
+            return;
+        }
 
-            if (key == null) {
-                Log.d(TAG, "App settings cleared. Synchronising to service process.");
-                syncSettings();
-            } else if (isSyncableSetting(key)) {
-                Log.d(TAG, String.format("App setting %s changed. Synchronising to service process.", key));
-                syncSettings();
-            }
+        if (key == null) {
+            Log.d(TAG, "App settings cleared. Synchronising to service process.");
+            syncSettings();
+        } else if (isSyncableSetting(key)) {
+            Log.d(TAG, String.format("App setting %s changed. Synchronising to service process.", key));
+            syncSettings();
         }
     };
 
@@ -65,6 +62,7 @@ public class SettingsSynchroniser extends State {
      *
      * @param key The key from {@link ApplicationSettings} or {@link samuelpalmer.ratesync.processes.service.ServiceSettings} to check
      */
+    @SuppressWarnings({"SameReturnValue", "unused", "RedundantSuppression"})
     public static boolean isSyncableSetting(@NonNull String key) {
         // Add checks here for any settings that you want to make available to the service process
         return false;

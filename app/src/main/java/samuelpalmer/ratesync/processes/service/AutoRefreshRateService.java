@@ -208,6 +208,7 @@ public class AutoRefreshRateService extends Service {
     }
 
     private final EventHandler gotFrameRate = new EventHandler() {
+        @SuppressWarnings("RedundantSuppression")
         @Override
         public void update() {
             //noinspection ConstantConditions

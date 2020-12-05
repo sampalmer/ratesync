@@ -16,6 +16,7 @@ import samuelpalmer.ratesync.utilities.eventhandling.EventRegistrarAdaptor;
  */
 public class NetworkDebuggingEnabledStateMonitor extends EventRegistrarAdaptor {
 
+    @SuppressWarnings({"unused", "RedundantSuppression"})
     private static final String TAG = NetworkDebuggingEnabledStateMonitor.class.getSimpleName();
     private static final String SETTING_NETWORK_DEBUGGING = "adb_tcp_enabled";
 

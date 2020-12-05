@@ -19,6 +19,7 @@ import samuelpalmer.ratesync.utilities.eventhandling.EventHandler;
  * Detects previews by attempting to pause playback. If the pause succeeds, then the video is not
  * a preview. Otherwise it is.
  */
+@SuppressWarnings({"unused", "RedundantSuppression"})
 class PausePreviewDetector extends PreviewDetector {
 
     private static final String TAG = PausePreviewDetector.class.getSimpleName();
