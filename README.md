@@ -4,14 +4,32 @@ Android TV app to automatically switch display refresh rate to match content fra
 
 ## Local development
 
+Prerequisites:
+* Android Studio
+* NVIDIA Shield TV since this won't run on an emulator
+
 To run this app locally:
-1. You need an NVIDIA Shield TV to run it on since it won't run on an emulator
 1. Make sure your Shield is on the same network as your development machine
-1. In your Shield's developer settings screen, turn on Network Debugging
-1. Note down your Shield's IP address
+1. In your Shield's developer settings, turn on Network Debugging
+1. Note your Shield's IP address
 1. On your development machine, run `adb connect x.x.x.x` where `x.x.x.x` is your Shield's IP address
 
-After doing the above, you can build and install the app on your Shield just like normal
+After doing the above, you can build and install the app on your Shield just like normal.
+
+## Architecture
+
+Ratesync runs two separate processes:
+| Process | Purpose | Usage |
+| ------- | ------- | ----- |
+| UI | UI code. Can be killed by OS when UI is not visible. | For all UI code. Allowed to use plenty of RAM for images and icons etc as needed. |
+| Service | "Always on" background code. Designed to stay alive as long as possible and minimise risk of being killed by OS. | Must use low amount of RAM so OS doesn't kill process. Must not run UI code since that uses a lot of RAM. |
+
+Having two processes adds some complexity but provides the following benefits:
+* Background service won't die if UI crashes
+* Less chances of background service being killed by OS during memory pressure, since the OS kills memory hogs first
+* Leaves more RAM free for other apps since the OS can readily kill the UI process
+
+Most multi-process complexity is already taken care of in the codebase. Main thing is to follow the directions in the comments in `ApplicationSettings.java`.
 
 ## Persistent data
 
