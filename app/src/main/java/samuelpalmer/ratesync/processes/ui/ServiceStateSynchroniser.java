@@ -12,14 +12,14 @@ import samuelpalmer.ratesync.utilities.eventhandling.EventHandler;
  * by changing the setting, while persisting the user's preferred running state across device
  * restarts, crashes, etc.
  */
-public class ServiceStateSync extends State {
+public class ServiceStateSynchroniser extends State {
 
-    private static final String TAG = ServiceStateSync.class.getSimpleName();
+    private static final String TAG = ServiceStateSynchroniser.class.getSimpleName();
 
     private final AppSettingMonitor appSettingMonitor;
     private final Context context;
 
-    public ServiceStateSync(Context context) {
+    public ServiceStateSynchroniser(Context context) {
         appSettingMonitor = new AppSettingMonitor(context, ApplicationSettings.KEY_ENABLED);
         this.context = context;
     }

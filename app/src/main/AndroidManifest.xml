@@ -102,7 +102,13 @@
 
         <receiver
             android:name=".processes.ui.DisableAppReceiver"
-            android:process="@string/process_ui" />
+            android:process="@string/process_ui"
+            />
+
+        <receiver
+            android:name=".processes.service.SettingsReceiver"
+            android:process="@string/process_service"
+            />
 
     </application>
 

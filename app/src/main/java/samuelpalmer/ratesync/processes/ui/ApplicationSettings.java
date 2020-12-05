@@ -10,6 +10,7 @@ import samuelpalmer.ratesync.CurrentProcess;
  * This is intentionally kept simple so that {@link SharedPreferences} access is consistent with
  * other apps.
  */
+@SuppressWarnings("DanglingJavadoc")
 public abstract class ApplicationSettings {
 
     public static SharedPreferences getSharedPreferences(Context context) {
@@ -42,4 +43,9 @@ public abstract class ApplicationSettings {
      */
     public static final String KEY_ENABLED = "isEnabled";
 
+    /**
+     * If you add a preference that the service needs to access, then add a check in
+     * {@link SettingsSynchroniser#isSyncableSetting(String)} to whitelist the setting
+     * for synchronisation to the service process
+     */
 }
