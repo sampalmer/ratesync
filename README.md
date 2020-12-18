@@ -4,7 +4,7 @@ Android TV app to automatically switch display refresh rate to match content fra
 
 ## Current status
 
-Working with Netflix only. May need a new maintainer to finish the project.
+Working with Netflix only. This project is abandoned and needs a new developer to complete it.
 
 ## Local development
 
